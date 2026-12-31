@@ -1,39 +1,39 @@
-import { onMounted, onUnmounted, type Ref } from 'vue'
-import gsap from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { onMounted, onBeforeUnmount, type Ref } from 'vue'
+import { usePreferredReducedMotion } from '@vueuse/core'
 
-gsap.registerPlugin(ScrollTrigger)
-
-/** Scoped, reversible reveals; refresh also handles filter-created DOM. */
-export function useScrollReveal(root?: Ref<HTMLElement | null>) {
-  let media: gsap.MatchMedia | undefined
-  let context: gsap.Context | undefined
+// Start the animation only once visible. Content remains readable without an observer.
+export function useScrollReveal(root: Ref<HTMLElement | null>) {
+  const motion = usePreferredReducedMotion()
+  let observer: IntersectionObserver | undefined
+  const seen = new WeakSet<Element>()
   function refresh() {
-    context?.revert()
-    media?.revert()
-    const scope = root?.value ?? document
-    media = gsap.matchMedia()
-    media.add('(prefers-reduced-motion: no-preference)', () => {
-      context = gsap.context(() => {
-        scope.querySelectorAll<HTMLElement>('.reveal').forEach((el) => {
-          gsap.from(el, {
-            y: 32,
-            opacity: 0,
-            duration: 0.85,
-            ease: 'power3.out',
-            scrollTrigger: { trigger: el, start: 'top 96%', once: true },
-            clearProps: 'transform,opacity',
-          })
-        })
-      }, root?.value ?? undefined)
-      return () => context?.revert()
+    observer?.disconnect()
+    if (
+      !root.value ||
+      !window.IntersectionObserver ||
+      motion.value === 'reduce'
+    )
+      return
+    observer = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting || seen.has(target)) continue
+        observer?.unobserve(target)
+        seen.add(target)
+        if (motion.value !== 'reduce')
+          target.animate(
+            [
+              { opacity: 0.25, transform: 'translateY(14px)' },
+              { opacity: 1, transform: 'translateY(0)' },
+            ],
+            { duration: 420, easing: 'ease-out' },
+          )
+      }
     })
-    ScrollTrigger.refresh()
+    root.value.querySelectorAll('.reveal').forEach((el) => {
+      if (!seen.has(el)) observer?.observe(el)
+    })
   }
   onMounted(refresh)
-  onUnmounted(() => {
-    context?.revert()
-    media?.revert()
-  })
+  onBeforeUnmount(() => observer?.disconnect())
   return { refresh }
 }

@@ -1,4 +1,12 @@
 @import './variables.css';
+
+/* Ma Shan Zheng subset for 小满、诗、词. */
+@font-face {
+  font-family: 'Xiaoman Brush';
+  src: url('../brush.woff2') format('woff2');
+  unicode-range: U+5C0F, U+6EE1, U+8BD7, U+8BCD;
+  font-display: swap;
+}
 *,
 *::before,
 *::after {
@@ -8,6 +16,7 @@
 }
 html {
   scroll-behavior: smooth;
+  scrollbar-color: var(--rule) transparent;
   scroll-padding-top: calc(var(--nav-height) + 24px);
 }
 body {
@@ -20,14 +29,6 @@ body {
   transition:
     background 0.35s,
     color 0.35s;
-}
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background: radial-gradient(ellipse at 82% 5%, #8aab4210, transparent 45%);
-  pointer-events: none;
 }
 ::selection {
   background: var(--accent);
@@ -56,7 +57,7 @@ h4 {
   font-family: var(--font-display);
   line-height: 1.35;
   font-weight: 600;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.012em;
   text-wrap: balance;
 }
 img {
@@ -75,37 +76,46 @@ svg {
 .section-label {
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin: 74px 0 30px;
+  gap: 12px;
+  margin: 56px 0 24px;
 }
-.section-label .num,
 .eyebrow {
   font: 11px var(--font-mono);
   color: var(--text-muted);
   letter-spacing: 0.12em;
 }
 .section-label h2 {
-  font-size: 28px;
-  font-weight: 500;
-  letter-spacing: -0.06em;
+  font-size: 25px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 .section-label .more {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   margin-left: auto;
-  color: var(--text-muted);
-  font-size: 12px;
+  color: var(--text-body);
+  font-size: 14px;
+  padding-block: 6px;
+}
+.section-label .more svg {
+  transition: translate 0.2s;
 }
 .section-label .more:hover {
   color: var(--accent);
+}
+.section-label .more:hover svg {
+  translate: 4px;
 }
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 22px;
-  padding: 13px 24px;
+  gap: 10px;
+  padding: 11px 23px;
   border: 1px solid var(--border);
-  border-radius: 100px;
-  font-size: 13px;
+  border-radius: 10px;
+  font-size: 15px;
   font-weight: 600;
   transition:
     background 0.2s,
@@ -144,7 +154,7 @@ svg {
 .tag {
   display: inline-block;
   padding: 3px 10px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-muted);
   background: var(--bg-surface-alt);
   border: 1px solid var(--border);
@@ -153,16 +163,11 @@ svg {
 .reveal {
   opacity: 1;
 }
-.page-enter-active,
-.page-leave-active {
-  transition:
-    opacity 0.2s,
-    filter 0.2s;
+.page-enter-active {
+  transition: opacity 0.2s;
 }
-.page-enter-from,
-.page-leave-to {
+.page-enter-from {
   opacity: 0;
-  filter: blur(4px);
 }
 .skeleton {
   background: linear-gradient(
@@ -203,21 +208,31 @@ svg {
 .skip-link:focus {
   top: 12px;
 }
+#app:focus,
+#main-content:focus {
+  outline: none;
+}
 #main-content {
   min-height: 70vh;
 }
 #main-content .page-head {
   text-align: left;
-  padding: 38px 0 42px;
+  padding: 24px 0 32px;
   margin-bottom: 28px;
   border-bottom: 1px solid var(--border);
 }
 #main-content .page-head h1 {
-  font-size: clamp(38px, 6vw, 72px);
+  font-size: clamp(36px, 4.2vw, 56px);
   margin-block: 14px;
 }
 #main-content .page-head .kicker::before {
-  content: '↗ ';
+  content: '';
+  display: inline-block;
+  vertical-align: middle;
+  width: 25px;
+  height: 1px;
+  background: currentColor;
+  margin-right: 10px;
 }
 #main-content .cat-btn {
   border-radius: 100px;
@@ -231,17 +246,11 @@ svg {
   padding: 24px 0 32px;
 }
 #main-content .post-header h1 {
-  font-size: clamp(30px, 4vw, 46px);
+  font-size: clamp(26px, 3.4vw, 42px);
   line-height: 1.5;
 }
 #main-content .markdown-body {
   line-height: 2;
-}
-#main-content .markdown-body > p:first-of-type::first-letter {
-  float: none;
-  font: inherit;
-  padding: 0;
-  color: inherit;
 }
 #main-content .markdown-body table {
   display: block;
@@ -273,13 +282,13 @@ svg {
   }
   .section-label {
     margin-top: 50px;
-    gap: 10px;
+    gap: 9px;
   }
   .section-label h2 {
     font-size: 22px;
   }
-  .section-label .num {
-    font-size: 9px;
+  .section-label .more {
+    font-size: 13px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

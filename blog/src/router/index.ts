@@ -8,19 +8,19 @@ const router = createRouter({
       path: '/',
       name: 'home',
       component: () => import('../views/HomeView.vue'),
-      meta: { title: '小满的技术随笔 - 前端开发者' },
+      meta: { title: '小满手记 - 前端开发者' },
     },
     {
       path: '/blog',
       name: 'blog',
       component: () => import('../views/BlogView.vue'),
-      meta: { title: '文章 - 小满的技术随笔' },
+      meta: { title: '文章 - 小满手记' },
     },
     {
       path: '/blog/:id',
       name: 'blog-post',
       component: () => import('../views/BlogPostView.vue'),
-      meta: { title: '文章 - 小满的技术随笔' },
+      meta: { title: '文章 - 小满手记' },
     },
     {
       path: '/poems',
@@ -54,41 +54,63 @@ const router = createRouter({
       path: '/projects',
       name: 'projects',
       component: () => import('../views/ProjectsView.vue'),
-      meta: { title: '作品 - 小满的技术随笔' },
+      meta: { title: '作品 - 小满手记' },
+    },
+    {
+      path: '/saved',
+      name: 'saved',
+      component: () => import('../views/SavedView.vue'),
+      meta: { title: '我的收藏 - 小满手记' },
     },
     {
       path: '/tags',
       name: 'tags',
       component: () => import('../views/TagsView.vue'),
-      meta: { title: '标签索引 - 小满的技术随笔' },
+      meta: { title: '标签索引 - 小满手记' },
     },
     {
       path: '/about',
       name: 'about',
       component: () => import('../views/AboutView.vue'),
-      meta: { title: '关于 - 小满的技术随笔' },
+      meta: { title: '关于 - 小满手记' },
     },
     {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
       component: () => import('../views/NotFoundView.vue'),
-      meta: { title: '页面未找到 - 小满的技术随笔' },
+      meta: { title: '页面未找到 - 小满手记' },
     },
   ],
-  scrollBehavior() {
-    return { top: 0 }
+  scrollBehavior(to, from, savedPosition) {
+    if (savedPosition) return { ...savedPosition, behavior: 'instant' }
+    if (
+      to.path === from.path &&
+      !to.hash &&
+      !from.hash &&
+      from.name &&
+      to.fullPath !== from.fullPath
+    )
+      return false
+    if (to.hash && to.name === 'projects') {
+      const el = document.getElementById(to.hash.slice(1))
+      if (el) return { el, top: 96, behavior: 'instant' }
+    }
+    // Article headings are created after their Markdown has loaded.
+    if (to.hash && to.name === 'blog-post') {
+      const el = document.getElementById(to.hash.slice(1))
+      if (el && from.path === to.path) return { el, top: 102 }
+    }
+    return { top: 0, behavior: 'instant' }
   },
 })
 
-router.afterEach((to) => {
-  document.title = (to.meta.title as string) || '小满的技术随笔'
-  // 路由切换后将焦点移至页面顶部，方便键盘用户
-  nextTick(() => {
-    const main = document.querySelector('#app')
-    if (main) {
-      ;(main as HTMLElement).focus()
-    }
-  })
+router.afterEach((to, from, failure) => {
+  if (failure || (to.path === from.path && from.name)) return
+  document.title = (to.meta.title as string) || '小满手记'
+  if (from.name)
+    nextTick(() => {
+      document.getElementById('main-content')?.focus({ preventScroll: true })
+    })
 })
 
 export default router

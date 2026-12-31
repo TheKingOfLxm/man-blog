@@ -1,40 +1,35 @@
-# 小满的技术随笔
+# 小满手记
 
-Vue 3 + TypeScript 个人博客，采用深空黑与酸橙绿的创作室视觉。
+刘小满的个人博客。收录前端文章、原创诗词和开源项目。使用 Vue 3、TypeScript、Pinia、Vue Router 和 Vite。
 
-## 开发
+## 本地开发
+
+推荐 Node.js 24。在 `blog/` 目录执行以下命令。已有依赖时直接执行开发、测试或构建命令。
 
 ```sh
-npm install
+npm ci
 npm run dev
+npm test
 npm run build
 npm run preview
 ```
 
-## 内容
+## 阅读和交互
 
-- `src/data/site.json`：作者、社交链接及站点信息。
-- `src/data/posts.json`：文章索引；Markdown 正文位于 `public/posts/`，阅读时按需请求。
-- `src/data/projects.json`：GitHub 精选作品、技术栈、亮点与真实仓库链接。首页展示前两项，作品页展示全部。
-- `src/data/literature.json`：原创诗词，诗集 `/poems` 与词集 `/ci` 独立展示，单篇地址为板块路径加作品 ID。`kind` 区分 `shi` / `ci`，`stanzas` 保留原文及上下阕，词牌存入 `tune`。
-- 本次录入 1 首诗、11 首词，重复提交的《临江仙》收录一次。标题、正文及标点保持原样，未添加写作日期。
-- `docs/portfolio-sources.md`：作品内容来源与核验依据；更新项目介绍时一起维护。
-- 更新文章后，可运行 `node scripts/compute-post-meta.mjs` 刷新字数和阅读时长。
-- 诗词内容校验：`node --test tests/literature.test.mjs`（Node.js 24）。校验原稿、分类、唯一链接、句读排版与正文搜索；原稿基准在 `tests/fixtures/literature-original.txt`。
+- 首页切换明暗主题时，营地在夜晚和清晨之间切换。全景按钮可单独查看插画。篝火声默认关闭，播放后可以跨页面收听和暂停。
+- 按 Ctrl + K 或 Cmd + K 搜索文章、诗词和作品。支持多关键词、类型筛选、上下键选择、Enter 打开和 Esc 关闭。文章正文索引在首次打开搜索时加载。
+- 文章目录支持锚点链接。代码块可复制。文章和诗词可用书签按钮收藏，前往 `/saved` 查看。收藏、字号和主题存储在当前浏览器内。
+- 作品封面通过 CSS 透视和三维变换绘制。点击 `/projects` 中的「悬浮星核」才加载 Three.js。离开视口或切到后台会暂停渲染，关闭后释放资源，WebGL 不可用时显示静态替代图形。
+- 指针效果仅对精确指针启用。系统开启减少动态效果后会禁用倾斜、粒子动效和主题切换动画。
 
-## 视觉与交互
+## 内容维护
 
-- Three.js 悬浮星核、发光经纬线、大气辉光与环绕光轨；支持鼠标交互，首页异步加载。
-- GSAP 标题入场、ScrollTrigger 内容渐入、主视觉视差与滚动文字带。
-- CSS 透视分层、遮罩网格、玻璃导航、渐变描边与作品概念预览。
-- 亮暗主题、手机菜单、搜索快捷键（Ctrl / ⌘ + K）、文章分类与标签。
-- 首页诗词入口、独立诗集与词集、词牌筛选、诗句搜索与单篇阅读；站内搜索同时收录诗词。
-- 自定义精细光标、惯性光环与「查看 / 阅读」胶囊，鼠标光晕、卡片追光与作品倾斜，导航及主要按钮轻微磁吸。动效只在支持悬停的精确指针设备上启用；尊重减少动态效果设置，打开搜索、切换路由或离开窗口时恢复系统光标，鼠标停止后暂停动画帧。
-
-三维场景离开视口、切换到后台或手动暂停后停止逐帧渲染；组件卸载时释放几何体、材质和渲染器。系统启用减少动态效果时使用静态画面；WebGL 不可用时显示 CSS 替代图形。
-
-作品封面为 `ProjectCover.vue` 绘制的主题概念图，并非项目实机截图；使用 CSS 透视和容器查询，不依赖外部图片加载。封面、标题和源码按钮均链接到对应的公开仓库。只有确认存在可访问的演示地址后才填写 `demo`。
+- 作者和联系方式位于 `src/data/site.json`。
+- 在 `src/data/posts.json` 维护文章索引，Markdown 正文存放在 `public/posts/<id>.md`。可选的 `cover` 对应 `public/images/<cover>.webp`。保存文章后运行 `node scripts/compute-post-meta.mjs` 更新字数和阅读时长，再运行 `npm test`。
+- `vite.config.ts` 根据文章索引生成独立的正文搜索模块。新增或修改文章后需要重新构建发布。
+- `src/data/literature.json` 存放原创诗词。诗集在 `/poems`，词集在 `/ci`。单篇地址由板块路径和作品 ID 组成。`stanzas` 保留原文及分阕，词牌放在 `tune`。原稿基准是 `tests/fixtures/literature-original.txt`。
+- 首页使用 `src/data/projects.json` 前两项，作品页展示全部。项目资料见 [作品来源](docs/portfolio-sources.md)。[素材记录](docs/artwork.md) 说明了字体、插画与音效的来源。
 
 ## 发布
 
-执行 `npm run build` 后部署 `dist/`。项目使用 History 路由，托管服务需要将页面路由回退到 `index.html`，同时原样提供 `posts/*.md` 静态文件。Three.js 独立按需加载，构建可能提示其包超过默认 500 kB 阈值。
+将构建产物 `dist/` 部署至域名根目录。History 路由需要回退至 `index.html`，同时原样提供 `posts/*.md`、图片、字体和音频文件。可在构建环境中设置 `VITE_SITE_URL` 指定站点地址。Three.js 独立包会触发 Vite 默认的 500 kB 提示，不参与首页加载。

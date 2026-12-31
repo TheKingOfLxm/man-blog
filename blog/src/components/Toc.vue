@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+const router = useRouter()
 defineProps<{
   items: { id: string; text: string; level: number }[]
   activeId: string
@@ -8,10 +10,7 @@ const mobileToc = ref<HTMLDetailsElement | null>(null)
 function jump(e: Event, id: string) {
   e.preventDefault()
   if (mobileToc.value) mobileToc.value.open = false
-  const el = document.getElementById(id)
-  if (el) {
-    el.scrollIntoView({ behavior: 'auto', block: 'start' })
-  }
+  router.push({ hash: '#' + id })
 }
 </script>
 
@@ -25,6 +24,7 @@ function jump(e: Event, id: string) {
         :key="item.id"
         :href="`#${item.id}`"
         class="toc-link"
+        :aria-current="activeId === item.id ? 'location' : undefined"
         :class="{ active: activeId === item.id, h3: item.level === 3 }"
         @click="(e) => jump(e, item.id)"
         >{{ item.text }}</a
@@ -41,6 +41,7 @@ function jump(e: Event, id: string) {
         :key="item.id"
         :href="`#${item.id}`"
         class="toc-link"
+        :aria-current="activeId === item.id ? 'location' : undefined"
         :class="{ active: activeId === item.id, h3: item.level === 3 }"
         @click="(e) => jump(e, item.id)"
         >{{ item.text }}</a
@@ -52,7 +53,7 @@ function jump(e: Event, id: string) {
 <style scoped>
 .toc-title {
   font-family: var(--font-sans);
-  font-size: 11px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--ink);
   margin-bottom: 12px;
@@ -68,7 +69,7 @@ function jump(e: Event, id: string) {
   display: block;
   padding: 5px 10px;
   font-family: var(--font-sans);
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-muted);
   text-decoration: none;
   border-left: 2px solid transparent;
@@ -93,7 +94,7 @@ function jump(e: Event, id: string) {
 .toc-aside {
   position: sticky;
   top: calc(var(--nav-height) + 28px);
-  width: 200px;
+  width: 244px;
   flex-shrink: 0;
   padding: 4px 0;
 }

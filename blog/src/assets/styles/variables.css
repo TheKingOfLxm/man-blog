@@ -1,49 +1,54 @@
 :root {
   color-scheme: dark;
-  --bg-page: #101110;
-  --bg-surface: #171916;
-  --bg-surface-alt: #20231e;
-  --ink: #f1f2e9;
-  --text-body: #bbbfb4;
-  --text-muted: #93998d;
-  --text-faint: #7f8779;
-  --accent: #c2f87c;
-  --accent-hover: #ddffaf;
-  --accent-soft: #c2f87c10;
-  --on-accent: #18220d;
-  --rule: #363b30;
-  --border: #30352b;
-  --border-soft: #252a21;
-  --shadow: 0 20px 70px #0004;
-  --radius-sm: 6px;
+  --bg-page: #090f1e;
+  --bg-surface: #111a2c;
+  --bg-surface-alt: #1b273c;
+  --ink: #f5f7ff;
+  --text-body: #c8d2e5;
+  --text-muted: #a3aec5;
+  --text-faint: #8c99b2;
+  --accent: #ffbd64;
+  --accent-hover: #ffd28e;
+  --accent-soft: #ffb75c16;
+  --on-accent: #241506;
+  --rule: #35425d;
+  --border: #2a3750;
+  --border-soft: #202c42;
+  --shadow: 0 18px 60px #03061255;
+  --radius-sm: 7px;
   --radius-md: 14px;
   --radius-lg: 20px;
-  --font-display: 'Manrope', 'Noto Sans SC', sans-serif;
-  --font-sans: 'Manrope', 'Noto Sans SC', sans-serif;
-  --font-mono: 'JetBrains Mono', Consolas, monospace;
-  --font-serif-cn: 'Instrument Serif', 'Noto Serif SC', Georgia, serif;
-  --font-literary: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', SimSun, serif;
+  --font-sans:
+    'Avenir Next', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei',
+    'Noto Sans CJK SC', sans-serif;
+  --font-display: var(--font-sans);
+  --font-mono: 'Cascadia Code', 'SFMono-Regular', Consolas, monospace;
+  --font-pixel: 'Press Start 2P', var(--font-mono);
+  --font-literary:
+    'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', 'STSong', SimSun,
+    serif;
+  --font-serif-cn: Georgia, var(--font-literary);
   --transition-fast: 0.2s ease;
   --transition-normal: 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-  --max-width: 1360px;
+  --max-width: 1312px;
   --reading-width: 800px;
-  --nav-height: 88px;
+  --nav-height: 76px;
 }
 [data-theme='light'] {
   color-scheme: light;
-  --bg-page: #f3f4ed;
-  --bg-surface: #fafbf5;
-  --bg-surface-alt: #e8ebdf;
-  --ink: #20251b;
-  --text-body: #515a47;
-  --text-muted: #65715b;
-  --text-faint: #707c65;
-  --accent: #52782b;
-  --accent-hover: #345516;
-  --accent-soft: #63853312;
+  --bg-page: #f5f8fc;
+  --bg-surface: #fff;
+  --bg-surface-alt: #e8eff8;
+  --ink: #112545;
+  --text-body: #354960;
+  --text-muted: #52657d;
+  --text-faint: #61738a;
+  --accent: #a7460c;
+  --accent-hover: #85360c;
+  --accent-soft: #d1621512;
   --on-accent: #fff;
-  --rule: #bac5ac;
-  --border: #d3d9c8;
-  --border-soft: #e1e5d8;
-  --shadow: 0 20px 70px #20300b0c;
+  --rule: #bdcadd;
+  --border: #d5dfed;
+  --border-soft: #e1e9f4;
+  --shadow: 0 20px 70px #24385414;
 }

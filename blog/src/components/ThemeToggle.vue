@@ -121,22 +121,19 @@ function toggleWithAnimation(e: MouseEvent) {
 
 <style scoped>
 .theme-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  background: var(--bg-surface);
-  color: var(--accent);
-  cursor: pointer;
-  transition: all var(--transition-fast);
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 40px;
+  border: none;
+  background: none;
+  color: inherit;
+  transition:
+    rotate 0.25s,
+    color 0.2s;
 }
 .theme-toggle:hover {
-  background: var(--accent);
-  color: var(--on-accent);
-  border-color: var(--accent);
-  transform: none;
+  color: var(--accent);
+  rotate: 20deg;
 }
 </style>

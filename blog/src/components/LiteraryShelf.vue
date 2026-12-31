@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { literaryCollections, literaryWorks } from '../lib/literature'
+import SectionHeading from './SectionHeading.vue'
 import AppIcon from './AppIcon.vue'
 const shelves = (['shi', 'ci'] as const).map((kind) => ({
   kind,
@@ -10,10 +11,7 @@ const shelves = (['shi', 'ci'] as const).map((kind) => ({
 
 <template>
   <section aria-labelledby="literary-shelf-title">
-    <div class="section-label reveal">
-      <span class="num">03 / BETWEEN THE LINES</span>
-      <h2 id="literary-shelf-title">诗与词<span class="title-dot">.</span></h2>
-    </div>
+    <SectionHeading id="literary-shelf-title" title="原创诗词" icon="pen" />
     <div class="literary-shelves">
       <router-link
         v-for="shelf in shelves"
@@ -25,8 +23,7 @@ const shelves = (['shi', 'ci'] as const).map((kind) => ({
       >
         <span class="pointer-shine" aria-hidden="true"></span>
         <div class="shelf-top">
-          <span>{{ shelf.english }}</span
-          ><span
+          <span>{{ shelf.english }}</span><span
             >{{ String(shelf.works.length).padStart(2, '0') }}
             {{ shelf.unit }}</span
           >
@@ -47,8 +44,10 @@ const shelves = (['shi', 'ci'] as const).map((kind) => ({
           </div>
         </div>
         <div class="shelf-bottom">
-          <span>{{ shelf.subtitle }}</span
-          ><AppIcon name="diagonal" :size="20" />
+          <span>{{ shelf.subtitle }}</span><AppIcon
+            name="diagonal"
+            :size="20"
+          />
         </div>
       </router-link>
     </div>
@@ -59,17 +58,30 @@ const shelves = (['shi', 'ci'] as const).map((kind) => ({
 .literary-shelves {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 28px;
+  gap: 24px;
 }
 .literary-shelf {
   position: relative;
   overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: 4px 18px 4px 4px;
-  background: linear-gradient(150deg, var(--bg-surface), var(--bg-page));
+  border-radius: var(--radius-md);
+  background:
+    linear-gradient(90deg, #081328fa, #081328c9 45%, #08132848),
+    url('/images/pavilion.webp') center/cover;
+  --ink: #fff;
+  --text-muted: #c9d4e6;
+  --text-body: #dae2f4;
+  --accent: #ffbe69;
+  --border-soft: #ffffff35;
   padding: 28px 32px;
   color: var(--text-body);
   transition: border-color 0.3s;
+}
+.literary-shelf:nth-child(2) {
+  background-image:
+    linear-gradient(90deg, #081328fa, #081328c9 45%, #08132848),
+    url('/images/camp.webp');
+  background-position: 85% center;
 }
 .literary-shelf:hover {
   border-color: var(--accent);
@@ -78,7 +90,7 @@ const shelves = (['shi', 'ci'] as const).map((kind) => ({
   display: flex;
   justify-content: space-between;
   color: var(--text-muted);
-  font: 9px var(--font-mono);
+  font: 11px var(--font-mono);
   text-transform: uppercase;
   letter-spacing: 0.1em;
 }
@@ -89,9 +101,11 @@ const shelves = (['shi', 'ci'] as const).map((kind) => ({
   padding: 24px 0 28px;
 }
 .shelf-character {
-  font: 90px/1.2 var(--font-literary);
+  font:
+    90px/1.2 'Xiaoman Brush',
+    var(--font-literary);
   color: var(--accent);
-  opacity: 0.6;
+  opacity: 1;
 }
 .shelf-main h3 {
   font: 24px var(--font-literary);
@@ -108,7 +122,7 @@ const shelves = (['shi', 'ci'] as const).map((kind) => ({
   gap: 15px;
   padding-top: 18px;
   border-top: 1px solid var(--border-soft);
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-muted);
 }
 .shelf-bottom svg {

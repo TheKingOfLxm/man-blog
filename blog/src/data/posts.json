@@ -2,7 +2,7 @@
   {
     "id": "vue3-reactive-principle",
     "title": "深入理解 Vue 3 响应式原理",
-    "summary": "从 Proxy 到 effect，一步步揭开 Vue 3 响应式系统的面纱。看完这篇，computed 和 watch 的行为你就能解释清楚了。",
+    "summary": "为什么解构 reactive 会丢失响应性，ref 却要多写一个 .value？从 Proxy 的读写拦截看依赖是怎么收集和触发的。",
     "content": "posts/vue3-reactive-principle.md",
     "category": "Vue",
     "date": "2026-03-20",
@@ -13,7 +13,8 @@
     ],
     "featured": true,
     "wordCount": 311,
-    "readingTime": 1
+    "readingTime": 1,
+    "cover": "bridge"
   },
   {
     "id": "pinia-state-management",
@@ -28,7 +29,8 @@
       "状态管理"
     ],
     "wordCount": 262,
-    "readingTime": 1
+    "readingTime": 1,
+    "cover": "harvest"
   },
   {
     "id": "css-animation-tips",
@@ -43,7 +45,8 @@
       "性能优化"
     ],
     "wordCount": 253,
-    "readingTime": 1
+    "readingTime": 1,
+    "cover": "flight"
   },
   {
     "id": "vite-config-guide",
@@ -58,7 +61,8 @@
       "构建工具"
     ],
     "wordCount": 142,
-    "readingTime": 1
+    "readingTime": 1,
+    "cover": "aurora"
   },
   {
     "id": "frontend-journey",
@@ -73,12 +77,13 @@
       "成长"
     ],
     "wordCount": 549,
-    "readingTime": 2
+    "readingTime": 2,
+    "cover": "desk"
   },
   {
     "id": "element-ui-resetfields-guide",
     "title": "Element UI resetFields() 避坑指南",
-    "summary": "90% 的人都会踩的坑！resetFields() 不是清空表单，而是重置为初始值。编辑页回显后如何正确清空？这篇文章讲清楚。",
+    "summary": "编辑页回显了张三的信息，点重置后，表单里应该留下什么？用一个姓名和年龄的例子，看清表单初始值是何时记下的。",
     "content": "posts/element-ui-resetfields-guide.md",
     "category": "Vue",
     "date": "2026-04-07",
@@ -87,13 +92,14 @@
       "Vue 2",
       "表单"
     ],
-    "wordCount": 263,
-    "readingTime": 1
+    "wordCount": 283,
+    "readingTime": 1,
+    "cover": "rail"
   },
   {
     "id": "admin-scaffold-methodology",
     "title": "后台管理系统架子搭建：通用方法论",
-    "summary": "不谈具体技术栈，只讲套路。一份可复用的后台架子搭建指南：五层架构、网络层、动态路由、权限设计、API 规范，以及 4 个常见反模式。",
+    "summary": "用户、订单、权限，后台的业务一直在变。把五层架构、请求封装和动态路由先理清，下一个模块就能少写些重复代码。",
     "content": "posts/admin-scaffold-methodology.md",
     "category": "工程化",
     "date": "2026-07-03",
@@ -103,7 +109,8 @@
       "工程化"
     ],
     "featured": true,
-    "wordCount": 3500,
-    "readingTime": 10
+    "wordCount": 1995,
+    "readingTime": 6,
+    "cover": "city"
   }
 ]

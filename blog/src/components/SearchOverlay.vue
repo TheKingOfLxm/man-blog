@@ -1,241 +1,321 @@
 <script setup lang="ts">
-import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
-import { useRouter } from 'vue-router'
-import postsData from '../data/posts.json'
-import { filterPosts } from '../composables/useSearch'
-import {
-  literaryCollections,
-  literaryPath,
-  searchLiterature,
-} from '../lib/literature'
-import type { Post } from '../types'
-import { useScrollLock } from '@vueuse/core'
+import { ref, watch, nextTick } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useEventListener } from '@vueuse/core'
+import { useSearch } from '../composables/useSearch'
+import { highlight } from '../lib/search'
+import AppIcon from './AppIcon.vue'
 
-const props = defineProps<{ open: boolean }>()
-const emit = defineEmits<{ (e: 'update:open', v: boolean): void }>()
-
+const open = defineModel<boolean>('open', { required: true })
 const router = useRouter()
-const query = ref('')
-const inputRef = ref<HTMLInputElement | null>(null)
-const panelRef = ref<HTMLElement | null>(null)
-const scrollLocked = useScrollLock(document.body)
-let previousFocus: HTMLElement | null = null
-const posts = postsData as Post[]
+const route = useRoute()
+const { query, scope, results, loadBodies, unavailable, loading } = useSearch()
+const input = ref<HTMLInputElement>()
+const panel = ref<HTMLDialogElement>()
+const list = ref<HTMLUListElement>()
+const active = ref(0)
 
-const results = computed(() =>
-  [
-    ...filterPosts(posts, query.value).map((post) => ({
-      ...post,
-      path: `/blog/${post.id}`,
-    })),
-    ...searchLiterature(query.value).map((work) => ({
-      id: work.id,
-      title: work.title,
-      category: literaryCollections[work.kind].title,
-      path: literaryPath(work),
-      readingTime: undefined,
-    })),
-  ].slice(0, 8),
-)
-
+watch(open, async (value) => {
+  if (!value) {
+    panel.value?.close()
+    return
+  }
+  query.value = ''
+  scope.value = '全部'
+  active.value = 0
+  loadBodies()
+  panel.value?.showModal()
+  await nextTick()
+  if (list.value) list.value.scrollTop = 0
+  input.value?.focus()
+})
+watch(results, () => {
+  active.value = 0
+  if (list.value) list.value.scrollTop = 0
+})
 watch(
-  () => props.open,
-  (v) => {
-    scrollLocked.value = v
-    if (v) {
-      previousFocus = document.activeElement as HTMLElement | null
-      query.value = ''
-      nextTick(() => inputRef.value?.focus())
-    } else {
-      nextTick(() => previousFocus?.focus())
-    }
-  },
+  () => route.fullPath,
+  () => (open.value = false),
 )
-
-function close() {
-  emit('update:open', false)
+function selectScope(tab: string) {
+  scope.value = tab
+  input.value?.focus()
 }
-function go(path: string) {
-  close()
-  router.push(path)
+function go(index: number) {
+  const item = results.value[index]
+  if (!item) return
+  open.value = false
+  router.push(item.path)
 }
-function onKey(e: KeyboardEvent) {
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-    e.preventDefault()
-    emit('update:open', !props.open)
-  } else if (e.key === 'Escape' && props.open) {
-    close()
-  } else if (e.key === 'Tab' && props.open) {
-    const elements =
-      panelRef.value?.querySelectorAll<HTMLElement>('input, button')
-    if (!elements?.length) return
-    const first = elements[0]!
-    const last = elements[elements.length - 1]!
-    if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault()
-      last.focus()
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault()
-      first.focus()
-    }
+function onKey(event: KeyboardEvent) {
+  if (event.isComposing) return
+  const count = results.value.length
+  if (event.key === 'Enter' && event.target === input.value) {
+    event.preventDefault()
+    go(active.value)
+  } else if (count && ['ArrowUp', 'ArrowDown'].includes(event.key)) {
+    event.preventDefault()
+    active.value =
+      (active.value + (event.key === 'ArrowDown' ? 1 : -1) + count) % count
+    list.value?.children[active.value]?.scrollIntoView({
+      block: 'nearest',
+      behavior: 'instant',
+    })
+    input.value?.focus({ preventScroll: true })
   }
 }
-onMounted(() => window.addEventListener('keydown', onKey))
-onUnmounted(() => {
-  window.removeEventListener('keydown', onKey)
-  scrollLocked.value = false
+useEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    if (!open.value && document.querySelector('dialog[open]')) return
+    e.preventDefault()
+    open.value = !open.value
+  }
 })
 </script>
-
 <template>
-  <Transition name="overlay">
-    <div v-if="open" class="overlay" @click.self="close">
-      <div
-        ref="panelRef"
-        class="panel"
-        role="dialog"
-        aria-modal="true"
-        aria-label="搜索文章与诗词"
-      >
-        <div class="search-head">
-          <span class="icon">⌕</span>
-          <input
-            ref="inputRef"
-            v-model="query"
-            class="search-input"
-            type="text"
-            placeholder="搜索文章、诗词标题或诗句…"
-            aria-label="搜索"
-          />
-          <button class="close-search" aria-label="关闭搜索" @click="close">
-            <kbd>ESC</kbd>
-          </button>
-        </div>
-        <ul class="result-list">
-          <li v-if="results.length === 0" class="empty">没有匹配的内容</li>
-          <li v-for="r in results" :key="r.path">
-            <button class="result" @click="go(r.path)">
-              <span class="r-cat kicker">{{ r.category }}</span>
-              <span class="r-title">{{ r.title }}</span>
-              <span class="r-meta" v-if="r.readingTime"
-                >{{ r.readingTime }} 分钟</span
-              >
-            </button>
-          </li>
-        </ul>
+  <dialog
+    ref="panel"
+    class="panel"
+    aria-label="搜索文章、诗词与作品"
+    @cancel.prevent="open = false"
+    @click.self="open = false"
+    @keydown="onKey"
+  >
+    <div v-if="open" class="content">
+      <div class="search-head">
+        <AppIcon name="search" :size="22" />
+        <input
+          ref="input"
+          v-model="query"
+          placeholder="搜索文章正文、诗句或作品…"
+          aria-label="搜索"
+          role="combobox"
+          aria-autocomplete="list"
+          autocomplete="off"
+          aria-controls="results"
+          aria-expanded="true"
+          :aria-activedescendant="
+            results.length ? 'result-' + active : undefined
+          "
+        />
+        <button class="close" aria-label="关闭搜索" @click="open = false">
+          <AppIcon name="close" :size="22" />
+        </button>
       </div>
+      <div class="filters">
+        <button
+          v-for="tab in ['全部', '文章', '诗词', '作品']"
+          :key="tab"
+          :aria-pressed="scope === tab"
+          @click="selectScope(tab)"
+        >
+          {{ tab }}
+        </button>
+        <small role="status">{{
+          loading ? '载入中…' : results.length + ' 条结果'
+        }}</small>
+      </div>
+      <p v-if="unavailable" class="notice">
+        正文索引暂时不可用，仍可搜索标题、摘要、诗词和作品。
+      </p>
+      <p v-if="!results.length && !loading" class="empty">
+        没有匹配的内容，试试其他关键词。
+      </p>
+      <ul ref="list" id="results" role="listbox" aria-label="搜索结果">
+        <li
+          v-for="(item, index) in results"
+          :key="item.path"
+          :id="'result-' + index"
+          role="option"
+          :aria-selected="index === active"
+          @pointermove="active = index"
+          @click="go(index)"
+        >
+          <span class="kind">{{ item.kind }}</span>
+          <div>
+            <strong
+              ><template
+                v-for="(part, i) in highlight(item.title, query)"
+                :key="i"
+                ><mark v-if="i === 1">{{ part }}</mark
+                ><template v-else>{{ part }}</template></template
+              ></strong
+            >
+            <p>
+              <template
+                v-for="(part, i) in highlight(item.excerpt, query)"
+                :key="i"
+                ><mark v-if="i === 1">{{ part }}</mark
+                ><template v-else>{{ part }}</template></template
+              >
+            </p>
+          </div>
+          <AppIcon v-if="index === active" name="arrow" />
+        </li>
+      </ul>
+      <footer>↑ ↓ 选择 <span>Enter 打开</span> Esc 关闭</footer>
     </div>
-  </Transition>
+  </dialog>
 </template>
-
 <style scoped>
-.overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  background: #05080499;
-  backdrop-filter: blur(14px);
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  padding-top: 12vh;
-}
 .panel {
-  width: min(620px, 92vw);
-  background: var(--bg-surface);
+  position: fixed;
+  inset: 10dvh auto auto 50%;
+  translate: -50% 0;
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  color: var(--text-body);
+  width: min(660px, 92vw);
+  border-radius: 18px;
   box-shadow: var(--shadow);
   overflow: hidden;
 }
-.search-head {
+.panel[open] {
+  animation: appear 0.18s ease-out;
+}
+.panel::backdrop {
+  background: #030813aa;
+  backdrop-filter: blur(9px);
+}
+:global(body:has(.panel[open])) {
+  overflow: hidden;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+.content {
+  display: flex;
+  flex-direction: column;
+  max-height: 80dvh;
+}
+.search-head,
+.filters,
+li,
+footer {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--border-soft);
+  padding: 14px 22px;
 }
-.icon {
-  color: var(--text-muted);
-  font-size: 18px;
+.search-head {
+  border-bottom: 1px solid var(--border);
+  padding-block: 18px;
 }
-.search-input {
-  min-width: 0;
-  flex: 1;
+input {
   border: none;
-  outline: none;
-  background: transparent;
-  font-family: var(--font-sans);
-  font-size: 16px;
+  background: none;
   color: var(--ink);
+  flex: 1;
+  outline: none;
+  font-size: 16px;
+  min-width: 0;
 }
-kbd {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--text-muted);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 2px 6px;
-}
-.close-search {
+button {
   border: 0;
   background: transparent;
-  padding: 6px;
-}
-.result-list {
-  list-style: none;
-  max-height: 50vh;
-  overflow-y: auto;
-}
-.empty {
-  padding: 28px 20px;
-  color: var(--text-muted);
-  font-size: 14px;
-  text-align: center;
-}
-.result {
-  width: 100%;
+  color: inherit;
   display: flex;
-  align-items: baseline;
-  gap: 12px;
-  padding: 12px 20px;
-  background: none;
-  border: none;
-  border-bottom: 1px solid var(--border-soft);
+  align-items: center;
+}
+.close {
+  padding: 4px;
+}
+.filters {
+  gap: 4px;
+  padding-left: 12px;
+}
+.filters button {
+  font-size: 14px;
+  padding: 4px 12px;
+  border-radius: 7px;
+}
+button:hover,
+[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+small {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+ul {
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scroll-padding: 0;
+  list-style: none;
+  margin-bottom: 10px;
+}
+li {
   cursor: pointer;
-  text-align: left;
-  transition: background var(--transition-fast);
+  color: var(--text-muted);
+  padding-block: 11px;
 }
-.result:hover {
+li[aria-selected='true'] {
   background: var(--bg-surface-alt);
+  color: var(--accent);
 }
-.r-title {
+.kind {
+  font-size: 12px;
+  flex: none;
+}
+li div {
   flex: 1;
+  min-width: 0;
+}
+li strong,
+li p {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+li strong {
+  font-size: 15px;
   color: var(--ink);
-  font-size: 14.5px;
   font-weight: 500;
 }
-.r-cat {
-  flex-shrink: 0;
+li p,
+footer,
+.notice {
+  font-size: 12px;
+  color: var(--text-muted);
 }
-.r-meta {
-  font-size: 11.5px;
-  color: var(--text-faint);
+mark {
+  color: var(--accent);
+  background: var(--accent-soft);
 }
-.overlay-enter-active,
-.overlay-leave-active {
-  transition: opacity 0.2s ease;
+footer {
+  gap: 22px;
+  padding-block: 11px;
+  border-top: 1px solid var(--border);
 }
-.overlay-enter-active .panel,
-.overlay-leave-active .panel {
-  transition: transform 0.2s ease;
+.empty,
+.notice {
+  padding: 26px 16px;
+  text-align: center;
 }
-.overlay-enter-from,
-.overlay-leave-to {
-  opacity: 0;
-}
-.overlay-enter-from .panel,
-.overlay-leave-to .panel {
-  transform: translateY(-12px);
+@media (max-width: 560px) {
+  .panel {
+    top: 6dvh;
+  }
+  .search-head,
+  li {
+    padding-inline: 14px;
+  }
+  .filters {
+    padding-inline: 7px 12px;
+  }
+  .filters button {
+    font-size: 13px;
+    padding-inline: 8px;
+  }
+  footer {
+    display: none;
+  }
 }
 </style>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from './AppIcon.vue'
 import type { Post } from '../types'
 defineProps<{ post: Post }>()
 </script>
@@ -11,10 +12,12 @@ defineProps<{ post: Post }>()
       <p class="feat-dek">{{ post.summary }}</p>
       <div class="feat-meta">
         <span>{{ post.date }}</span>
-        <span class="pill" v-if="post.readingTime">{{ post.readingTime }} 分钟阅读</span>
+        <span class="pill" v-if="post.readingTime"
+          >{{ post.readingTime }} 分钟阅读</span
+        >
         <span class="tags">#{{ post.tags.join(' #') }}</span>
       </div>
-      <span class="feat-cta">阅读全文 →</span>
+      <span class="feat-cta">阅读全文 <AppIcon /></span>
     </div>
     <div class="feat-art" :aria-hidden="true">
       <span class="art-mark">{{ post.category }}.</span>
@@ -40,7 +43,9 @@ defineProps<{ post: Post }>()
   color: var(--ink);
   transition: color var(--transition-fast);
 }
-.featured:hover .feat-title { color: var(--accent); }
+.featured:hover .feat-title {
+  color: var(--accent);
+}
 .feat-dek {
   font-size: 14px;
   line-height: 1.75;
@@ -61,7 +66,10 @@ defineProps<{ post: Post }>()
   border: 1px solid var(--border);
   border-radius: 999px;
 }
-.tags { color: var(--accent); font-weight: 600; }
+.tags {
+  color: var(--accent);
+  font-weight: 600;
+}
 .feat-cta {
   display: inline-flex;
   margin-top: 20px;
@@ -85,7 +93,8 @@ defineProps<{ post: Post }>()
 .feat-art::before {
   content: '{}';
   position: absolute;
-  top: 16px; right: 20px;
+  top: 16px;
+  right: 20px;
   font-family: var(--font-mono);
   font-size: 64px;
   color: var(--accent-soft);
@@ -100,7 +109,13 @@ defineProps<{ post: Post }>()
   line-height: 0.9;
 }
 @media (max-width: 768px) {
-  .featured { grid-template-columns: 1fr; gap: 22px; }
-  .feat-art { height: 180px; order: -1; }
+  .featured {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .feat-art {
+    height: 180px;
+    order: -1;
+  }
 }
 </style>

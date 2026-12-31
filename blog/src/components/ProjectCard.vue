@@ -3,12 +3,12 @@ import type { Project } from '../types'
 import AppIcon from './AppIcon.vue'
 import ProjectCover from './ProjectCover.vue'
 
-withDefaults(defineProps<{ project: Project; index?: number }>(), { index: 0 })
+defineProps<{ project: Project }>()
 </script>
 
 <template>
   <div class="project-motion reveal" data-pointer-surface>
-    <article class="project-card pointer-tilt">
+    <article class="project-card">
       <span class="pointer-shine" aria-hidden="true"></span>
       <a
         class="project-cover-link"
@@ -18,7 +18,7 @@ withDefaults(defineProps<{ project: Project; index?: number }>(), { index: 0 })
         rel="noopener noreferrer"
         :aria-label="`在 GitHub 查看${project.title}`"
       >
-        <ProjectCover :project="project" :index="index" />
+        <ProjectCover :project="project" />
       </a>
       <div class="project-body">
         <span class="project-category">{{ project.category }}</span>
@@ -79,6 +79,11 @@ withDefaults(defineProps<{ project: Project; index?: number }>(), { index: 0 })
     border-color 0.3s,
     transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .project-motion[data-pointer-active] .project-card {
+    transform: translateY(-4px);
+  }
+}
 .project-card:hover,
 .project-card:focus-within {
   border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
@@ -97,7 +102,7 @@ withDefaults(defineProps<{ project: Project; index?: number }>(), { index: 0 })
   flex-direction: column;
 }
 .project-category {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-muted);
   letter-spacing: 0.06em;
   margin-bottom: 11px;
@@ -108,6 +113,7 @@ withDefaults(defineProps<{ project: Project; index?: number }>(), { index: 0 })
   line-height: 1.5;
 }
 .project-body h3 a {
+  color: var(--ink);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -123,7 +129,7 @@ withDefaults(defineProps<{ project: Project; index?: number }>(), { index: 0 })
   transform: translate(2px, -2px);
 }
 .project-body > p {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text-muted);
   line-height: 1.9;
   margin-top: 12px;
@@ -140,7 +146,7 @@ withDefaults(defineProps<{ project: Project; index?: number }>(), { index: 0 })
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--text-body);
 }
 .project-highlights li::before {
@@ -166,7 +172,7 @@ withDefaults(defineProps<{ project: Project; index?: number }>(), { index: 0 })
   gap: 7px 12px;
 }
 .project-tags span {
-  font: 9px var(--font-mono);
+  font: 11px var(--font-mono);
   color: var(--text-muted);
 }
 .project-links {
@@ -178,8 +184,8 @@ withDefaults(defineProps<{ project: Project; index?: number }>(), { index: 0 })
   display: flex;
   gap: 6px;
   align-items: center;
-  font-size: 11px;
-  min-height: 28px;
+  font-size: 13px;
+  min-height: 32px;
   color: var(--ink);
   white-space: nowrap;
 }

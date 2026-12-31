@@ -3,6 +3,7 @@ export interface Post {
   title: string
   summary: string
   content: string
+  cover?: string
   category: string
   date: string
   tags: string[]
@@ -17,7 +18,6 @@ export interface Project {
   description: string
   category: string
   cover: 'science' | 'commerce' | 'jiwo' | 'journal'
-  coverTitle: [string, string]
   highlights: string[]
   tags: string[]
   demo?: string

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from './AppIcon.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
@@ -25,7 +26,6 @@ const halo = ref<HTMLElement | null>(null)
 const ring = ref<HTMLElement | null>(null)
 const dot = ref<HTMLElement | null>(null)
 const visible = ref(false)
-const interactive = ref(false)
 const pressed = ref(false)
 const label = ref('')
 
@@ -38,8 +38,6 @@ let haloY = 0
 let target: Element | null = null
 let dirty = false
 let surface: HTMLElement | null = null
-let magnet: HTMLElement | null = null
-let magnetBounds: DOMRect | null = null
 const clamp = (value: number) => Math.max(-1, Math.min(1, value))
 
 function clearSurface() {
@@ -55,29 +53,14 @@ function clearSurface() {
   surface = null
 }
 
-function clearMagnet() {
-  magnet?.style.removeProperty('--magnet-x')
-  magnet?.style.removeProperty('--magnet-y')
-  magnet = null
-  magnetBounds = null
-}
-
 function updateTargets() {
   const nextSurface =
     target?.closest<HTMLElement>('[data-pointer-surface]') ?? null
-  const nextMagnet = target?.closest<HTMLElement>('[data-magnetic]') ?? null
   // Read layout before writing styles; the tilt lives inside a stable hit area.
   const bounds = nextSurface?.getBoundingClientRect()
-  const nextMagnetBounds =
-    nextMagnet === magnet ? magnetBounds : nextMagnet?.getBoundingClientRect()
   if (surface !== nextSurface) {
     clearSurface()
     surface = nextSurface
-  }
-  if (magnet !== nextMagnet) {
-    clearMagnet()
-    magnet = nextMagnet
-    magnetBounds = nextMagnetBounds ?? null
   }
   if (surface && bounds?.width && bounds.height) {
     const localX = Math.max(0, Math.min(bounds.width, x - bounds.left))
@@ -94,19 +77,6 @@ function updateTargets() {
     )
     surface.setAttribute('data-pointer-active', '')
   }
-  if (magnet && magnetBounds?.width && magnetBounds.height) {
-    magnet.style.setProperty(
-      '--magnet-x',
-      `${clamp(((x - magnetBounds.left) / magnetBounds.width) * 2 - 1) * 6}px`,
-    )
-    magnet.style.setProperty(
-      '--magnet-y',
-      `${clamp(((y - magnetBounds.top) / magnetBounds.height) * 2 - 1) * 6}px`,
-    )
-  }
-  interactive.value = Boolean(
-    target?.closest('a, button:not(:disabled), [role="button"]'),
-  )
   label.value =
     target?.closest<HTMLElement>('[data-cursor-label]')?.dataset.cursorLabel ??
     ''
@@ -140,7 +110,6 @@ const { pause, resume } = useRafFn(
 
 function reset() {
   visible.value = false
-  interactive.value = false
   pressed.value = false
   label.value = ''
   document.documentElement.removeAttribute('data-custom-cursor')
@@ -148,7 +117,6 @@ function reset() {
   dirty = false
   pause()
   clearSurface()
-  clearMagnet()
 }
 
 // VueUse removes these listeners when the device mode changes or the app unmounts.
@@ -164,7 +132,7 @@ useEventListener(
     target = event.target instanceof Element ? event.target : null
     if (
       target?.closest(
-        'input, textarea, select, [contenteditable]:not([contenteditable="false"])',
+        'input, textarea, select, dialog, pre, .markdown-body, [contenteditable]:not([contenteditable="false"])',
       )
     ) {
       reset()
@@ -220,7 +188,6 @@ onBeforeUnmount(reset)
     class="pointer-effects"
     :class="{
       'is-visible': visible && enabled,
-      'is-interactive': interactive,
       'is-pressed': pressed,
       'has-label': Boolean(label),
     }"
@@ -229,7 +196,9 @@ onBeforeUnmount(reset)
     <div ref="halo" class="pointer-halo"><i></i></div>
     <div ref="ring" class="pointer-ring">
       <div class="cursor-orbit">
-        <span class="cursor-label">{{ label }} <span>↗</span></span>
+        <span class="cursor-label"
+          >{{ label }} <AppIcon name="diagonal" :size="15"
+        /></span>
       </div>
     </div>
     <div ref="dot" class="pointer-dot"><i></i></div>
@@ -248,6 +217,9 @@ onBeforeUnmount(reset)
 }
 .pointer-effects.is-visible {
   opacity: 1;
+}
+.pointer-effects:not(.has-label) :is(.pointer-ring, .pointer-dot) {
+  opacity: 0;
 }
 .pointer-halo,
 .pointer-ring,
@@ -270,68 +242,26 @@ onBeforeUnmount(reset)
     transparent 68%
   );
 }
-.cursor-orbit {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 1px solid color-mix(in srgb, var(--accent) 65%, transparent);
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--bg-page) 25%, transparent);
-  transition:
-    width 0.25s,
-    height 0.25s,
-    border-radius 0.25s,
-    transform 0.25s,
-    background 0.25s,
-    scale 0.15s;
-}
-.cursor-orbit::before,
-.cursor-orbit::after {
-  content: '';
-  position: absolute;
-  top: calc(50% - 0.5px);
-  width: 4px;
-  height: 1px;
-  background: var(--accent);
-  transition: opacity 0.15s;
-}
-.cursor-orbit::before {
-  left: -3px;
-}
-.cursor-orbit::after {
-  right: -3px;
-}
 .pointer-dot i {
   display: block;
   width: 4px;
   height: 4px;
   transform: translate(-50%, -50%);
-  background: var(--accent);
+  background: var(--on-accent);
   border-radius: 50%;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--bg-page) 80%, transparent);
+  box-shadow: 0 0 0 1px var(--accent);
 }
-.is-interactive .cursor-orbit {
-  width: 42px;
-  height: 42px;
-  background: color-mix(in srgb, var(--accent) 8%, transparent);
-  border-color: var(--accent);
-}
-.has-label .cursor-orbit {
+.cursor-orbit {
+  display: grid;
+  place-items: center;
+  transition: scale 0.15s ease;
   width: 84px;
   height: 34px;
   border-radius: 30px;
   transform: translate(-13px, -50%);
   background: var(--accent);
   color: var(--on-accent);
-  border-color: var(--accent);
   box-shadow: 0 4px 20px #0002;
-}
-.has-label .cursor-orbit::before,
-.has-label .cursor-orbit::after {
-  opacity: 0;
 }
 .cursor-label {
   display: flex;
@@ -339,20 +269,8 @@ onBeforeUnmount(reset)
   gap: 9px;
   padding-left: 13px;
   white-space: nowrap;
-  opacity: 0;
-  font: 500 10px var(--font-sans);
+  font: 500 12px var(--font-sans);
   letter-spacing: 0.06em;
-  transition: opacity 0.15s;
-}
-.cursor-label > span {
-  font-size: 15px;
-}
-.has-label .cursor-label {
-  opacity: 1;
-}
-.has-label .pointer-dot i {
-  background: var(--on-accent);
-  box-shadow: 0 0 0 1px var(--accent);
 }
 .is-pressed .cursor-orbit {
   scale: 0.86;
@@ -369,13 +287,19 @@ onBeforeUnmount(reset)
   display: none;
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  html[data-custom-cursor],
-  html[data-custom-cursor] * {
+  html[data-custom-cursor] [data-cursor-label],
+  html[data-custom-cursor] [data-cursor-label] * {
     cursor: none !important;
   }
   html[data-custom-cursor]
     :is(input, textarea, [contenteditable='true'], [contenteditable='true'] *) {
     cursor: text !important;
+  }
+  html[data-custom-cursor] :is(dialog, dialog *) {
+    cursor: auto !important;
+  }
+  html[data-custom-cursor] dialog button {
+    cursor: pointer !important;
   }
   html[data-custom-cursor] select {
     cursor: auto !important;
@@ -407,15 +331,6 @@ onBeforeUnmount(reset)
   }
   [data-pointer-active] .pointer-shine {
     opacity: 1;
-  }
-  [data-magnetic] {
-    translate: var(--magnet-x, 0px) var(--magnet-y, 0px);
-    transition:
-      translate 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-      background 0.3s,
-      color 0.3s,
-      border-color 0.3s,
-      rotate 0.3s;
   }
 }
 </style>

@@ -1,437 +1,456 @@
 <script setup lang="ts">
 import type { Project } from '../types'
-
-defineProps<{ project: Project; index: number }>()
+import AppIcon from './AppIcon.vue'
+defineProps<{ project: Project }>()
 </script>
-
 <template>
-  <div
-    class="project-cover"
-    :class="`cover-${project.cover}`"
-    aria-hidden="true"
-  >
-    <div class="cover-grid"></div>
-    <div class="cover-topline">
-      <span>SELECTED WORK / {{ String(index + 1).padStart(2, '0') }}</span>
-      <span class="cover-mark">↗</span>
-    </div>
-    <div class="cover-copy">
-      <span class="cover-category">{{ project.category }}</span>
-      <strong
-        >{{ project.coverTitle[0] }}<em>{{ project.coverTitle[1] }}</em></strong
-      >
-    </div>
-
-    <div v-if="project.cover === 'science'" class="cover-art science-art">
-      <div class="orbit orbit-one"></div>
-      <div class="orbit orbit-two"></div>
-      <div class="orbit orbit-three"></div>
-      <div class="science-globe"></div>
-      <div class="orbit-dot"></div>
-      <span class="art-annotation">天地之间 · 探索万物</span>
-    </div>
-    <div
-      v-else-if="project.cover === 'commerce'"
-      class="cover-art commerce-art"
-    >
-      <div class="business-layer layer-back">
-        <span>MEMBERS</span><b>会员</b><i></i>
+  <div aria-hidden="true" class="artwork" :class="project.cover">
+    <div class="stage">
+      <template v-if="project.cover === 'science'">
+        <div class="instrument">
+          <div class="gimbal outer"></div>
+          <div class="gimbal equator"></div>
+          <div class="gimbal meridian"></div>
+          <div class="spindle"></div>
+          <div class="planet"></div>
+          <div class="orbit"><i></i></div>
+        </div>
+      </template>
+      <div v-else-if="project.cover === 'commerce'" class="stack">
+        <div class="panel base"><div class="grid"></div></div>
+        <div class="panel middle"><i v-for="n in 7" :key="n"></i></div>
+        <div class="panel face">
+          <div class="modules"><i v-for="n in 4" :key="n"></i></div>
+          <div class="graph">
+            <i
+              v-for="height in [27, 48, 36, 62, 54, 78, 68, 96]"
+              :key="height"
+              :style="{ height: height + '%' }"
+            ></i>
+          </div>
+        </div>
       </div>
-      <div class="business-layer layer-middle">
-        <span>PROJECTS</span><b>项目</b><i></i>
+      <div v-else-if="project.cover === 'jiwo'" class="planner">
+        <div class="page cover"></div>
+        <div class="page ruled"></div>
+        <div class="page task">
+          <strong>即我</strong>
+          <div v-for="n in 3" :key="n">
+            <AppIcon name="check" v-if="n === 1" /><span v-else></span>
+          </div>
+        </div>
       </div>
-      <div class="business-layer layer-front">
-        <span>WORKSPACE</span><b>商会中心 <span>↗</span></b>
-        <div class="module-dots"><i></i><i></i><i></i><i></i></div>
+      <div v-else class="windows">
+        <div class="window day"></div>
+        <div class="window night"></div>
       </div>
-    </div>
-    <div v-else-if="project.cover === 'jiwo'" class="cover-art jiwo-art">
-      <div class="note note-back">
-        <span>记录</span>
-        <div class="note-lines"><i></i><i></i><i></i></div>
-      </div>
-      <div class="note note-front">
-        <span>即我 <small>安排</small></span
-        ><b>把日常，<br />安放妥当。</b>
-        <div class="note-check"><i>✓</i><span>记录 · 安排 · 完成</span></div>
-      </div>
-    </div>
-    <div v-else class="cover-art journal-art">
-      <div class="journal-orbit"></div>
-      <div class="journal-orbit orbit-vertical"></div>
-      <div class="journal-star">✳</div>
-      <span class="art-annotation">A DEVELOPER'S JOURNAL</span>
-    </div>
-    <div class="cover-bottom">
-      <span>THEKINGOFLXM</span
-      ><span>{{ project.tags.slice(0, 2).join(' + ') }}</span>
     </div>
   </div>
 </template>
-
 <style scoped>
-.project-cover {
-  --cover-accent: #c2f87c;
-  --cover-ink: #eef2e5;
-  --cover-muted: #a7b49a;
+.artwork {
+  --glow: #b38550;
+  --back: #0a1223;
   position: relative;
-  height: 300px;
-  overflow: hidden;
   isolation: isolate;
-  color: var(--cover-ink);
-  background: #19231d;
+  overflow: hidden;
   container-type: inline-size;
+  aspect-ratio: 2/1;
+  background:
+    radial-gradient(
+      ellipse at 50% 95%,
+      color-mix(in srgb, var(--glow) 24%, transparent),
+      transparent 57%
+    ),
+    radial-gradient(ellipse at 50% 10%, #ffffff0d, transparent 80%), var(--back);
 }
-.cover-grid {
+.artwork::before,
+.artwork::after {
+  content: '';
   position: absolute;
   inset: 0;
+  pointer-events: none;
+}
+.artwork::before {
+  background:
+    linear-gradient(90deg, #bddcff10 1px, transparent 1px),
+    linear-gradient(#bddcff10 1px, transparent 1px);
+  background-size: 5cqw 5cqw;
+  mask-image: radial-gradient(ellipse, #000, transparent 95%);
+}
+.artwork::after {
+  inset: 87% 25% 0;
+  background: radial-gradient(ellipse, #01091d91, transparent 66%);
   z-index: -1;
-  opacity: 0.35;
+}
+.stage,
+.instrument,
+.stack,
+.planner,
+.windows {
+  transform-style: preserve-3d;
+}
+.stage {
+  position: absolute;
+  inset: 0;
+  transform: perspective(115cqw) rotateX(calc(var(--pointer-rx, 0deg) * 2))
+    rotateY(calc(var(--pointer-ry, 0deg) * 3));
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.science::before {
   background-image:
-    linear-gradient(#a5c9a514 1px, transparent 1px),
-    linear-gradient(90deg, #a5c9a514 1px, transparent 1px);
-  background-size: 36px 36px;
-  mask-image: linear-gradient(110deg, transparent 10%, #000 100%);
+    radial-gradient(#eca34e9e 0.11cqw, transparent 0.18cqw),
+    radial-gradient(#fff4e080 0.09cqw, transparent 0.21cqw),
+    radial-gradient(ellipse at 50% 45%, #934b1a63, transparent 56%);
+  background-position:
+    0 0,
+    2cqw 5cqw,
+    0 0;
+  background-size:
+    7.7cqw 8.2cqw,
+    13.1cqw 9.3cqw,
+    100% 100%;
 }
-.cover-topline,
-.cover-bottom {
+.instrument {
   position: absolute;
-  left: 26px;
-  right: 26px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: var(--cover-muted);
-  font: 8px var(--font-mono);
-  letter-spacing: 0.1em;
-  z-index: 2;
+  width: 37cqw;
+  aspect-ratio: 1;
+  left: 31.5cqw;
+  top: 6.5cqw;
+  transform: rotateZ(-27deg) rotateX(15deg);
 }
-.cover-topline {
-  top: 20px;
-}
-.cover-mark {
-  font-size: 17px;
-}
-.cover-bottom {
-  bottom: 20px;
-}
-.cover-copy {
-  position: absolute;
-  left: 30px;
-  top: 91px;
-  z-index: 2;
-}
-.cover-category {
-  font-size: 9px;
-  letter-spacing: 0.14em;
-  color: var(--cover-muted);
-}
-.cover-copy strong {
-  display: block;
-  margin-top: 12px;
-  font: 500 clamp(25px, 6.4cqw, 41px)/1.12 var(--font-display);
-  letter-spacing: -0.055em;
-}
-.cover-copy em {
-  display: block;
-  color: var(--cover-accent);
-  font: italic 1.18em/1.1 var(--font-serif-cn);
-  letter-spacing: -0.02em;
-}
-.cover-art {
-  position: absolute;
-  width: 230px;
-  height: 230px;
-  right: 2%;
-  top: 36px;
-  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.project-cover:hover .cover-art {
-  transform: translateY(-5px) rotate(3deg);
-}
-.art-annotation {
-  position: absolute;
-  bottom: 2px;
-  width: 100%;
-  text-align: center;
-  font: 7px var(--font-mono);
-  letter-spacing: 0.2em;
-  color: var(--cover-muted);
-}
-.cover-science {
-  --cover-accent: #e9c68a;
-  --cover-muted: #beae91;
-  background:
-    radial-gradient(ellipse at 85% 48%, #62523a70, transparent 57%), #23251e;
-}
-.science-globe {
-  position: absolute;
-  width: 112px;
-  height: 112px;
-  border-radius: 50%;
-  top: 53px;
-  left: 60px;
-  background:
-    repeating-linear-gradient(0deg, transparent 0 12px, #d8bd7c35 12px 13px),
-    radial-gradient(
-      circle at 30% 22%,
-      #e7c895,
-      #8a764b 25%,
-      #3a3b2a 60%,
-      #171d16 80%
-    );
-  box-shadow:
-    inset -12px -7px 18px #0c171a99,
-    inset 1px 1px 2px #f7dbb3,
-    0 0 35px #bc98661a;
-}
+.gimbal,
 .orbit {
   position: absolute;
-  inset: 19px;
-  border: 1px solid #dabb80a6;
+  inset: 0;
   border-radius: 50%;
-  box-shadow: 0 1px 1px #e3c78555;
+  border: 0.22cqw solid #f9cb78;
+  box-shadow:
+    inset 0 0 0.5cqw #ffa036aa,
+    0 0.18cqw #854d19,
+    0 0 1cqw #febd4d47;
 }
-.orbit-one {
-  transform: rotate(-28deg) scaleY(0.48);
-  z-index: 1;
-}
-.orbit-two {
-  transform: rotate(58deg) scaleY(0.43);
-}
-.orbit-three {
-  transform: rotate(-65deg) scaleY(0.75);
-  border-color: #dabb8045;
-}
-.orbit-dot {
+.gimbal::before {
+  content: '';
   position: absolute;
-  top: 48px;
-  right: 32px;
-  width: 8px;
-  height: 8px;
+  inset: 0.28cqw;
   border-radius: 50%;
-  background: #efd5a7;
-  box-shadow: 0 0 17px #e5c28088;
-}
-.cover-commerce {
   background:
-    radial-gradient(ellipse at 80% 20%, #44736145, transparent 62%), #182922;
+    repeating-conic-gradient(#ffe0a7 0 0.58deg, transparent 0.58deg 3deg),
+    repeating-conic-gradient(#fff 0 1.3deg, transparent 1.3deg 15deg);
+  mask-image: radial-gradient(
+    closest-side,
+    transparent calc(100% - 0.82cqw),
+    #000 calc(100% - 0.8cqw)
+  );
+  border: 0.09cqw solid #e5ad5e;
 }
-.commerce-art {
-  perspective: 850px;
-  right: 0;
+.outer {
+  transform: rotateY(-17deg);
+  animation: precess 30s linear infinite;
 }
-.business-layer {
+.meridian {
+  transform: rotateY(62deg);
+  inset: 2cqw;
+}
+.equator {
+  inset: -3.4cqw;
+  transform: rotateX(65deg);
+}
+.spindle {
   position: absolute;
-  width: 158px;
-  height: 103px;
-  padding: 15px;
-  border: 1px solid #a2c9a644;
-  border-radius: 10px;
-  background: linear-gradient(140deg, #344b3f, #1b2e24);
-  box-shadow: 0 18px 25px #071c154d;
-  transform: rotateY(-20deg) rotateX(15deg) rotateZ(-9deg);
+  inset: -3.7cqw auto -3.7cqw 49.6%;
+  width: 0.8%;
+  background: #ffcf77;
+  box-shadow: 0 0 0.5cqw #f7b047;
 }
-.business-layer > span {
-  font: 7px var(--font-mono);
-  letter-spacing: 0.12em;
-  color: #a8baa5;
-}
-.business-layer b {
-  display: block;
-  margin-top: 10px;
-  font-size: 16px;
-  font-weight: 400;
-}
-.business-layer b span {
-  float: right;
-  font-weight: 300;
-}
-.layer-back {
-  top: 1px;
-  left: 51px;
-  opacity: 0.58;
-}
-.layer-middle {
-  top: 57px;
-  left: 29px;
-  opacity: 0.8;
-}
-.layer-front {
-  top: 116px;
-  left: 8px;
-  color: #1d3224;
-  background: linear-gradient(125deg, #dfefc2, #a8c783);
-  border-color: #e0edcb;
-}
-.layer-front > span {
-  color: #4f6444;
-}
-.module-dots {
-  display: flex;
-  gap: 5px;
-  margin-top: 12px;
-}
-.module-dots i {
-  height: 4px;
-  width: 24px;
-  background: #587b3b3b;
-  border-radius: 2px;
-}
-.module-dots i:first-child {
-  background: #42672d;
-}
-.cover-jiwo {
-  --cover-ink: #2b3f36;
-  --cover-muted: #596e5d;
-  --cover-accent: #457653;
-  background: #dfe6d7;
-}
-.cover-jiwo .cover-grid {
-  opacity: 0.7;
-  background-image:
-    linear-gradient(#526e4810 1px, transparent 1px),
-    linear-gradient(90deg, #526e4810 1px, transparent 1px);
-}
-.jiwo-art {
-  right: 0;
-  perspective: 800px;
-}
-.note {
+.spindle::before,
+.spindle::after,
+.orbit i {
+  content: '';
   position: absolute;
-  width: 148px;
-  height: 182px;
-  border-radius: 9px;
-  padding: 18px;
-  border: 1px solid #c2cbbb;
-  background: #f5f6ed;
-  box-shadow: 0 18px 30px #40523826;
+  width: 1.75cqw;
+  aspect-ratio: 1;
+  left: 50%;
+  top: 0;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 38% 23%,
+    #fff,
+    #ffde94 23%,
+    #98541d 75%
+  );
+  box-shadow: 0 0 1.6cqw #ffc65dbb;
 }
-.note-back {
-  top: 3px;
-  left: 54px;
-  transform: rotate(12deg);
-  background: #b8c9ab;
+.spindle::after {
+  top: 100%;
 }
-.note-back > span {
-  font-size: 10px;
+.planet {
+  position: absolute;
+  inset: 26%;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      ellipse at 30% 18%,
+      #f8e2b4,
+      #ce7e2966 15%,
+      transparent 41%
+    ),
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 1.7cqw,
+      #ffca7d66 1.7cqw 1.84cqw
+    ),
+    radial-gradient(circle at 43% 34%, #b98036, #493321 55%, #17182a 75%);
+  box-shadow:
+    inset 0.4cqw 0.1cqw 1.1cqw #ffde9f,
+    inset -1cqw -1cqw 1.8cqw #0b1428,
+    0 0 4cqw #ffa4494a;
+  transform: rotateZ(27deg) rotateX(-15deg) translateZ(1cqw);
 }
-.note-front {
-  top: 32px;
-  left: 20px;
-  transform: rotate(-8deg);
+.planet::before {
+  content: '';
+  position: absolute;
+  inset: 0 24%;
+  border-radius: 50%;
+  border: 0.14cqw solid #ffde9f70;
 }
-.note-front > span {
+.orbit {
+  inset: -8cqw;
+  transform: rotateX(72deg);
+  border-width: 0.1cqw;
+  border-color: #fbdda48a;
+  box-shadow: none;
+}
+.orbit i {
+  top: 50%;
+  left: 0;
+  width: 2.6cqw;
+  transform: translate(-50%, -50%) rotateX(-72deg);
+}
+@keyframes precess {
+  0% {
+    transform: rotateY(-17deg) rotate(0);
+  }
+  100% {
+    transform: rotateY(343deg) rotate(360deg);
+  }
+}
+.commerce {
+  --glow: #34e6ce;
+  --back: #071c2a;
+}
+.stack {
+  position: absolute;
+  inset: 0;
+  transform: translateY(-1.2cqw) rotateX(54deg) rotateZ(-34deg)
+    scale3d(0.91, 0.91, 0.91);
+}
+.panel {
+  position: absolute;
+  inset: 10cqw 31cqw;
+  border-radius: 2.3cqw;
+  box-shadow:
+    0 0.55cqw 0 #0f716f,
+    0 1.1cqw 0 #59ead4,
+    inset 0 0 2cqw #98fff337,
+    0 0 3cqw #53ede660;
+  background: linear-gradient(140deg, #99e7d259, #0a617499);
+  border: 0.25cqw solid #a9fff6;
+  transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.base {
+  transform: translateZ(-10cqw);
+  background: linear-gradient(110deg, #138284, #083849);
+}
+.grid {
+  position: absolute;
+  inset: 2cqw;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      #d2fff980 0 0.14cqw,
+      transparent 0.14cqw 3cqw
+    ),
+    repeating-linear-gradient(
+      90deg,
+      #d2fff980 0 0.14cqw,
+      transparent 0.14cqw 3cqw
+    );
+}
+.middle {
+  transform: translateZ(0);
+  display: grid;
+  gap: 1cqw;
+  padding: 5cqw;
+}
+.middle i {
+  background: linear-gradient(90deg, #4dfada 50%, #9dfff522 50%);
+  border-radius: 0.4cqw;
+}
+.face {
+  transform: translateZ(10cqw);
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  font-weight: 600;
-  font-size: 15px;
+  padding: 4cqw;
+  background: linear-gradient(145deg, #77ffe1d9, #2ca7a8d9 45%, #0c616dcc);
 }
-.note-front small {
-  color: #84947b;
-  font-size: 9px;
-  font-weight: 400;
+.modules {
+  display: grid;
+  grid-template-columns: repeat(2, 4cqw);
+  gap: 0.8cqw;
 }
-.note-front b {
-  display: block;
-  margin-top: 25px;
-  font-size: 18px;
-  line-height: 1.6;
-  font-weight: 500;
-  letter-spacing: -0.03em;
+.modules i {
+  aspect-ratio: 1;
+  border-radius: 0.65cqw;
+  background: #d2fff8;
+  box-shadow: 0 0 1cqw #34e6ce;
 }
-.note-check {
+.graph {
+  height: 85%;
+  display: flex;
+  align-items: end;
+  gap: 0.85cqw;
+}
+.graph i {
+  width: 1.1cqw;
+  background: linear-gradient(#fff, #72ffe0);
+  box-shadow: 0 0 1cqw #8bfce0;
+}
+.jiwo {
+  --back: #302443;
+  --glow: #dc9be6;
+}
+.planner {
+  position: absolute;
+  inset: 0;
+  transform: translateY(-1cqw) rotateX(24deg) rotateY(20deg) rotateZ(-10deg)
+    scale3d(0.92, 0.92, 0.92);
+}
+.page {
+  position: absolute;
+  inset: 6cqw 36cqw;
+  border-radius: 1cqw 2.3cqw 2.3cqw 1cqw;
+  background: linear-gradient(130deg, #fffaf6, #d8d5f0);
+  box-shadow:
+    0 0.55cqw #b3a8cc,
+    0 3cqw 4cqw #12072760;
+  transition: transform 0.65s ease;
+}
+.cover {
+  transform: translate3d(7cqw, 1cqw, -6cqw) rotateZ(32deg);
+  background: #b393ec;
+}
+.ruled {
+  transform: translate3d(4cqw, 0, 0) rotateZ(15deg);
+  background: repeating-linear-gradient(
+    0deg,
+    #e6dcff 0 3cqw,
+    #ab96de 3cqw 3.1cqw
+  );
+}
+.task {
+  transform: translateZ(5cqw);
+  padding: 4cqw;
+  color: #453772;
+  font-size: 5cqw;
+}
+.task div {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 7px;
-  margin-top: 18px;
-  color: #748567;
+  gap: 2cqw;
+  margin-top: 3cqw;
 }
-.note-check i {
-  font-style: normal;
-  color: #f5f6ed;
-  background: #7e9969;
-  width: 13px;
-  height: 13px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
+.task div::after {
+  content: '';
+  width: 13cqw;
+  height: 0.75cqw;
+  background: #aa99d2;
+  border-radius: 1cqw;
 }
-.note-lines i {
+.task svg,
+.task span {
+  width: 3cqw;
+  height: 3cqw;
+  background: #9273df;
+  border-radius: 0.6cqw;
+  color: #fff;
+}
+.task span {
+  background: transparent;
+  border: 1px solid #aa95da;
+}
+.journal {
+  --glow: #368fff;
+  --back: #0a1636;
+}
+.windows {
+  position: absolute;
+  inset: 0;
+  transform: rotateX(10deg) rotateY(-24deg);
+}
+.window {
+  position: absolute;
+  inset: 9cqw 21cqw;
+  border-radius: 1.7cqw;
+  background-size: cover;
+  background-position: right bottom;
+  border: 0.22cqw solid #cfedff;
+  box-shadow: 0 2cqw 5cqw #0311289e;
+  transition: transform 0.65s ease;
+}
+.window::before {
+  content: '';
   display: block;
-  height: 4px;
-  background: #667c4e33;
-  margin-top: 12px;
-}
-.cover-journal {
+  height: 3cqw;
+  border-radius: 1.65cqw 1.65cqw 0 0;
   background:
-    radial-gradient(ellipse at 75% 50%, #77944e25, transparent 65%), #141b14;
+    radial-gradient(circle, #c5e3ff 0.48cqw, transparent 0.52cqw) 1.4cqw
+      center/2.3cqw 100% repeat-x,
+    #081d43;
+  clip-path: inset(0 84% 0 0 round 0 0 1cqw 0);
 }
-.journal-art {
-  perspective: 650px;
+.day {
+  background-image: url('/images/dawn.webp');
+  transform: translate3d(-7cqw, -4cqw, -6cqw);
 }
-.journal-star {
-  position: absolute;
-  inset: 30px;
-  display: grid;
-  place-items: center;
-  color: #c2f87c;
-  font: 170px/1 var(--font-sans);
-  text-shadow:
-    5px 10px 0 #5c7834,
-    15px 20px 30px #0008;
-  transform: rotate(-16deg) rotateY(-15deg);
+.night {
+  background-image: url('/images/camp.webp');
+  transform: translate3d(6cqw, 3cqw, 6cqw);
 }
-.journal-orbit {
-  position: absolute;
-  inset: 10px;
-  border: 1px solid #a1c87750;
-  border-radius: 50%;
-  transform: rotate(-26deg) scaleY(0.4);
+.outer {
+  animation-play-state: paused;
 }
-.orbit-vertical {
-  transform: rotate(65deg) scaleY(0.6);
-  border-style: dashed;
-  opacity: 0.5;
+.artwork:hover .outer {
+  animation-play-state: running;
 }
-@container (max-width: 490px) {
-  .cover-art {
-    right: -28px;
-    transform: scale(0.85);
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .artwork:hover .face {
+    transform: translateZ(13cqw);
   }
-  .project-cover:hover .cover-art {
-    transform: scale(0.85) translateY(-5px);
+  .artwork:hover .base {
+    transform: translateZ(-13cqw);
   }
-  .cover-copy {
-    left: 22px;
+  .artwork:hover .cover {
+    transform: translate3d(12cqw, 1cqw, -8cqw) rotateZ(42deg);
   }
-}
-@container (max-width: 370px) {
-  .cover-art {
-    right: -43px;
-    transform: scale(0.72);
+  .artwork:hover .task {
+    transform: translate3d(-3cqw, 0, 7cqw) rotateZ(-6deg);
   }
-  .project-cover:hover .cover-art {
-    transform: scale(0.72) translateY(-5px);
-  }
-  .cover-copy strong {
-    font-size: 25px;
-  }
-  .cover-category {
-    font-size: 8px;
-    letter-spacing: 0;
-  }
-  .cover-bottom,
-  .cover-topline {
-    left: 20px;
-    right: 20px;
-    font-size: 7px;
+  .artwork:hover .night {
+    transform: translate3d(8cqw, 4cqw, 10cqw);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cover-art {
+  .outer {
+    animation: none;
+  }
+  .stage,
+  .panel,
+  .page,
+  .window {
     transition: none;
   }
 }

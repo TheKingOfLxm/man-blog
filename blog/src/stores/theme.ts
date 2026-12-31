@@ -24,6 +24,9 @@ export const useThemeStore = defineStore('theme', () => {
   }
 
   function applyTheme() {
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', isDark.value ? '#090f1e' : '#f5f8fc')
     document.documentElement.setAttribute(
       'data-theme',
       isDark.value ? 'dark' : 'light',

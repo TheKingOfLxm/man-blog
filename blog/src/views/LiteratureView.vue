@@ -113,8 +113,7 @@ watch(filtered, refresh, { flush: 'post' })
         <LiteraryText v-if="kind === 'shi'" :work="work" />
         <p v-else class="verse-excerpt">{{ work.stanzas[0] }}</p>
         <div class="verse-footer">
-          <span>{{ site.author }}</span
-          ><span
+          <span>{{ site.author }}</span><span
             >展开{{ collection.title }}卷 <AppIcon name="arrow" :size="15"
           /></span>
         </div>
@@ -126,7 +125,6 @@ watch(filtered, refresh, { flush: 'post' })
         查看全部{{ collection.title }}
       </button>
     </div>
-    <p class="collection-end">字句之间，留住一时心绪。<span>✳</span></p>
   </div>
 </template>
 
@@ -140,10 +138,11 @@ watch(filtered, refresh, { flush: 'post' })
   overflow: hidden;
 }
 .literature-head h1 {
+  font-family: 'Xiaoman Brush', var(--font-literary);
+  font-weight: 400;
   display: flex;
   align-items: center;
   gap: 22px;
-  font-family: var(--font-literary);
 }
 .collection-seal {
   display: grid;
@@ -318,20 +317,6 @@ watch(filtered, refresh, { flush: 'post' })
 .poem-grid .literary-text {
   align-self: center;
   padding: 15px 0 52px;
-}
-.collection-end {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 20px;
-  margin-top: 60px;
-  font-family: var(--font-literary);
-  font-size: 13px;
-  color: var(--text-muted);
-  letter-spacing: 0.1em;
-}
-.collection-end span {
-  color: var(--accent);
 }
 .empty-verses {
   text-align: center;

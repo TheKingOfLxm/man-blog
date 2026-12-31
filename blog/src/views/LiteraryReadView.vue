@@ -9,6 +9,7 @@ import {
 } from '../lib/literature'
 import site from '../data/site.json'
 import LiteraryText from '../components/LiteraryText.vue'
+import SaveButton from '../components/SaveButton.vue'
 import AppIcon from '../components/AppIcon.vue'
 import NotFoundView from './NotFoundView.vue'
 import { useSeo } from '../composables/useSeo'
@@ -57,7 +58,8 @@ watch(
           ><AppIcon name="arrow" :size="15" class="back-arrow" /> 返回{{
             collection.title
           }}集</router-link
-        ><span
+        ><SaveButton :path="literaryPath(work)" :title="work.title" />
+        <span
           >{{ String(index + 1).padStart(2, '0') }} /
           {{ String(siblings.length).padStart(2, '0') }}</span
         >
@@ -116,6 +118,10 @@ watch(
   margin-bottom: 26px;
   color: var(--text-muted);
   font: 10px var(--font-mono);
+}
+.reading-breadcrumb .save-btn {
+  margin-left: auto;
+  margin-right: 16px;
 }
 .reading-breadcrumb a {
   display: flex;
@@ -228,6 +234,9 @@ watch(
 @media (max-width: 600px) {
   .literary-reading {
     padding-top: calc(var(--nav-height) + 26px);
+  }
+  .reading-breadcrumb .save-btn {
+    margin-right: 6px;
   }
   .poetry-paper {
     padding: 32px 22px;

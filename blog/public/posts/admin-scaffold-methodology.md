@@ -259,11 +259,11 @@ const UserAPI = {
 
 ## 七、几个反模式
 
-### ❌ 反模式 1：在 View 里直接调 axios
+### 反模式 1：在 View 里直接调 axios
 
 ```vue
 <script setup>
-// ❌ View 直接发请求
+// 反例：View 直接发请求
 import axios from "axios";
 const list = ref([]);
 onMounted(async () => {
@@ -277,10 +277,10 @@ onMounted(async () => {
 
 **正确做法**：View 调 Store，Store 调 API，API 调 request。
 
-### ❌ 反模式 2：业务状态用 provide/inject 跨组件传
+### 反模式 2：业务状态用 provide/inject 跨组件传
 
 ```vue
-<!-- ❌ 一层套一层传 props -->
+<!-- 反例：一层套一层传 props -->
 <UserList @select="onUserSelect" />
 <RoleDialog :selected-user="selectedUser" />
 ```
@@ -289,10 +289,10 @@ onMounted(async () => {
 
 **正确做法**：跨组件共享的状态（用户信息、权限、字典）放 Store。父子组件传 props 即可。
 
-### ❌ 反模式 3：把 token 存到 vuex/pinia 里
+### 反模式 3：把 token 存到 vuex/pinia 里
 
 ```typescript
-// ❌ Store 里存 token
+// 反例：Store 里存 token
 const userStore = defineStore("user", () => {
   const token = ref(localStorage.getItem("token"));
   // ...
@@ -307,10 +307,10 @@ const userStore = defineStore("user", () => {
 
 **正确做法**：token 存 storage，Store 提供 `isLoggedIn()` 这种计算方法而不是存一个 `isLoggedIn` 字段。
 
-### ❌ 反模式 4：路由懒加载手写 N 个 import
+### 反模式 4：路由懒加载手写 N 个 import
 
 ```typescript
-// ❌ 路由多了就写不动了
+// 反例：路由多了就写不动了
 const routes = [
   { path: "/user", component: () => import("@/views/user/index.vue") },
   { path: "/role", component: () => import("@/views/role/index.vue") },

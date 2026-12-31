@@ -1,15 +1,11 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import MarkdownIt from 'markdown-it'
-import hljs from 'highlight.js/lib/core'
-import javascript from 'highlight.js/lib/languages/javascript'
-import typescript from 'highlight.js/lib/languages/typescript'
-import css from 'highlight.js/lib/languages/css'
-import xml from 'highlight.js/lib/languages/xml'
-import json from 'highlight.js/lib/languages/json'
-import bash from 'highlight.js/lib/languages/bash'
-import postsData from '../data/posts.json'
+import { useEventListener, useStorage } from '@vueuse/core'
+import { renderArticle } from '../lib/markdown'
+import { posts } from '../lib/posts'
+import SaveButton from '../components/SaveButton.vue'
+import AppIcon from '../components/AppIcon.vue'
 import { useSeo, type SeoOptions } from '../composables/useSeo'
 import Toc from '../components/Toc.vue'
 import ReadingProgress from '../components/ReadingProgress.vue'
@@ -17,17 +13,7 @@ import type { Post } from '../types'
 
 const route = useRoute()
 const router = useRouter()
-const posts = postsData as Post[]
-
-// Load the languages used by this frontend journal instead of every grammar.
-hljs.registerLanguage('javascript', javascript)
-hljs.registerLanguage('typescript', typescript)
-hljs.registerLanguage('css', css)
-hljs.registerLanguage('xml', xml)
-hljs.registerAliases(['vue', 'html'], { languageName: 'xml' })
-hljs.registerLanguage('json', json)
-hljs.registerLanguage('bash', bash)
-
+const fontSize = useStorage('xiaoman:reading-size', 16)
 const post = ref<Post | undefined>(undefined)
 const renderedContent = ref('')
 const articleRef = ref<HTMLElement | null>(null)
@@ -41,40 +27,45 @@ interface TocItem {
 }
 const tocItems = ref<TocItem[]>([])
 const activeHeading = ref('')
-let spyObserver: IntersectionObserver | null = null
+let headings: HTMLElement[] = []
 let articleRequest: AbortController | undefined
+const linkState = ref('复制链接')
+let linkTimer: ReturnType<typeof setTimeout> | undefined
 
-// markdown-it v14 移除了 MarkdownIt.prototype.utils；自己实现 escapeHtml，避免依赖实例。
-function escapeHtml(s: string): string {
-  const map: Record<string, string> = {
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;',
+async function shareArticle() {
+  try {
+    await navigator.clipboard.writeText(location.href)
+    linkState.value = '已复制'
+  } catch {
+    linkState.value = '请复制地址栏链接'
   }
-  return s.replace(/[&<>"']/g, (c) => map[c])
+  clearTimeout(linkTimer)
+  linkTimer = setTimeout(() => (linkState.value = '复制链接'), 2500)
 }
 
-const md: MarkdownIt = new MarkdownIt({
-  html: true,
-  linkify: true,
-  typographer: true,
-  highlight(str: string, lang: string): string {
-    if (lang && hljs.getLanguage(lang)) {
-      try {
-        return (
-          '<pre class="hljs"><code>' +
-          hljs.highlight(str, { language: lang, ignoreIllegals: true }).value +
-          '</code></pre>'
-        )
-      } catch {
-        /* fallback */
-      }
-    }
-    return '<pre class="hljs"><code>' + escapeHtml(str) + '</code></pre>'
-  },
-})
+async function copyCode(event: MouseEvent) {
+  if (
+    !(event.target instanceof HTMLButtonElement) ||
+    !event.target.matches('.copy-code')
+  )
+    return
+  const button = event.target
+  const code = button.closest('.code-block')?.querySelector('code')
+  if (!code) return
+  button.disabled = true
+  try {
+    await navigator.clipboard.writeText(code.textContent || '')
+    button.textContent = '已复制'
+  } catch {
+    const selection = window.getSelection()
+    selection?.selectAllChildren(code)
+    button.textContent = '请手动复制'
+  }
+  setTimeout(() => {
+    button.textContent = '复制代码'
+    button.disabled = false
+  }, 2000)
+}
 
 const currentIndex = computed(() =>
   posts.findIndex((p) => p.id === route.params.id),
@@ -89,9 +80,10 @@ const nextPost = computed(() =>
 function seoOptions(): SeoOptions {
   if (post.value) {
     return {
-      title: `${post.value.title} - 小满的技术随笔`,
+      title: `${post.value.title} - 小满手记`,
       description: post.value.summary,
       type: 'article',
+      image: '/images/' + (post.value.cover || 'desk') + '.webp',
       jsonLd: {
         '@context': 'https://schema.org',
         '@type': 'BlogPosting',
@@ -103,45 +95,39 @@ function seoOptions(): SeoOptions {
       },
     }
   }
-  return { title: '文章 - 小满的技术随笔', description: '小满的技术随笔' }
+  return { title: '文章 - 小满手记', description: '小满手记' }
 }
 
 const { refresh: refreshSeo } = useSeo(seoOptions)
 
-function clearSpy() {
-  spyObserver?.disconnect()
-  spyObserver = null
+function updateHeading() {
+  // Scrolling backwards or jumping multiple screens can skip observer intersections.
+  let low = 0
+  let high = headings.length
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2)
+    if (headings[mid].getBoundingClientRect().top <= 115) low = mid + 1
+    else high = mid
+  }
+  activeHeading.value = headings[low - 1]?.id || ''
 }
+
+useEventListener('scroll', updateHeading, { passive: true })
+useEventListener('resize', updateHeading)
+watch(fontSize, updateHeading, { flush: 'post' })
 
 function extractToc() {
   if (!articleRef.value) return
-  const headings = articleRef.value.querySelectorAll('h2, h3')
-  const items: TocItem[] = []
-  headings.forEach((h, i) => {
-    const id = `heading-${i}`
-    h.id = id
-    items.push({
-      id,
-      text: (h as HTMLElement).textContent || '',
-      level: parseInt(h.tagName[1]),
-    })
-  })
-  tocItems.value = items
-}
-
-function setupScrollSpy() {
-  clearSpy()
-  spyObserver = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) activeHeading.value = entry.target.id
-      }
-    },
-    { rootMargin: '-80px 0px -70% 0px' },
+  headings = Array.from(
+    articleRef.value.querySelectorAll<HTMLElement>('h2, h3'),
   )
-  tocItems.value.forEach((item) => {
-    const el = document.getElementById(item.id)
-    if (el) spyObserver!.observe(el)
+  tocItems.value = headings.map((el, index) => {
+    el.id = 'heading-' + index
+    return {
+      id: el.id,
+      text: el.textContent || '',
+      level: Number(el.tagName[1]),
+    }
   })
 }
 
@@ -156,7 +142,8 @@ async function loadArticle() {
   renderedContent.value = ''
   tocItems.value = []
   activeHeading.value = ''
-  clearSpy()
+  headings = []
+  linkState.value = '复制链接'
 
   if (!post.value) {
     loading.value = false
@@ -177,7 +164,7 @@ async function loadArticle() {
       throw new Error('Article unavailable')
     const raw = await response.text()
     if (request.signal.aborted) return
-    renderedContent.value = md.render(raw)
+    renderedContent.value = renderArticle(raw)
   } catch {
     if (request.signal.aborted) return
     error.value = true
@@ -189,14 +176,26 @@ async function loadArticle() {
     await nextTick()
     if (request.signal.aborted) return
     extractToc()
-    setupScrollSpy()
+    await nextTick()
+    if (request.signal.aborted) return
+    if (route.hash) {
+      headings
+        .find((el) => '#' + el.id === route.hash)
+        ?.scrollIntoView({ behavior: 'instant' })
+    }
+    updateHeading()
   }
 }
 
 onMounted(loadArticle)
-watch(() => route.params.id, loadArticle)
+watch(
+  () => route.params.id,
+  () => {
+    if (route.name === 'blog-post') loadArticle()
+  },
+)
 onUnmounted(() => {
-  clearSpy()
+  clearTimeout(linkTimer)
   articleRequest?.abort()
 })
 </script>
@@ -204,7 +203,40 @@ onUnmounted(() => {
 <template>
   <div class="post-page container">
     <ReadingProgress v-if="post && !loading && !error" />
-    <button class="back-btn" @click="router.push('/blog')">← 返回文章</button>
+    <div class="post-tools">
+      <router-link class="back-btn" to="/blog"
+        ><AppIcon name="back" :size="16" /> 返回文章</router-link
+      >
+      <template v-if="post && !error && !loading">
+        <div class="font-chooser" role="group" aria-label="正文字号">
+          <button
+            :disabled="fontSize <= 14"
+            aria-label="缩小字号"
+            @click="fontSize -= 2"
+          >
+            A−
+          </button>
+          <button
+            :disabled="fontSize >= 22"
+            aria-label="放大字号"
+            @click="fontSize += 2"
+          >
+            A+
+          </button>
+        </div>
+        <button
+          class="share"
+          :title="linkState"
+          :aria-label="linkState"
+          @click="shareArticle"
+        >
+          <AppIcon name="link" :size="17" /><span aria-live="polite">{{
+            linkState
+          }}</span>
+        </button>
+        <SaveButton :path="'/blog/' + post.id" :title="post.title" />
+      </template>
+    </div>
 
     <!-- 加载骨架 -->
     <div v-if="loading && post" class="post-layout">
@@ -253,7 +285,12 @@ onUnmounted(() => {
             >
           </div>
         </header>
-        <div class="markdown-body" v-html="renderedContent"></div>
+        <div
+          class="markdown-body"
+          :style="{ fontSize: fontSize + 'px' }"
+          @click="copyCode"
+          v-html="renderedContent"
+        ></div>
       </article>
 
       <Toc
@@ -278,7 +315,7 @@ onUnmounted(() => {
         :to="`/blog/${prevPost.id}`"
         class="nav-link"
       >
-        <span class="nav-label">← 上一篇</span>
+        <span class="nav-label"><AppIcon name="back" :size="16" /> 上一篇</span>
         <span class="nav-title">{{ prevPost.title }}</span>
       </router-link>
       <span v-else></span>
@@ -287,7 +324,7 @@ onUnmounted(() => {
         :to="`/blog/${nextPost.id}`"
         class="nav-link right"
       >
-        <span class="nav-label">下一篇 →</span>
+        <span class="nav-label">下一篇 <AppIcon :size="16" /></span>
         <span class="nav-title">{{ nextPost.title }}</span>
       </router-link>
     </nav>
@@ -295,9 +332,52 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+.post-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.post-tools .back-btn {
+  margin: 0 auto 0 0;
+}
+.post-tools button {
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font-size: 14px;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.post-tools button:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.post-tools button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.font-chooser,
+.share {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.font-chooser {
+  border-right: 1px solid var(--border);
+  padding-right: 10px;
+}
 .post-page {
+  max-width: 1220px;
   padding-top: calc(var(--nav-height) + 32px);
   padding-bottom: 80px;
+}
+.nav-label,
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 .back-btn {
   background: none;
@@ -314,11 +394,12 @@ onUnmounted(() => {
 }
 .post-layout {
   display: flex;
-  gap: 40px;
+  gap: 60px;
   align-items: flex-start;
 }
 .post-content {
   flex: 1;
+  width: 100%;
   min-width: 0;
   max-width: var(--reading-width);
 }
@@ -383,7 +464,7 @@ onUnmounted(() => {
   justify-content: space-between;
   gap: 16px;
   max-width: var(--reading-width);
-  margin: 40px auto 0;
+  margin: 40px 0 0;
   padding-top: 28px;
   border-top: 1px solid var(--rule);
 }
@@ -410,10 +491,9 @@ onUnmounted(() => {
   color: var(--ink);
 }
 
-/* Markdown 正文（drop cap + 暖色） */
+/* Markdown 正文 */
 :deep(.markdown-body) {
-  font-size: 16px;
-  line-height: 1.85;
+  overflow-wrap: anywhere;
   color: var(--text-body);
 }
 :deep(.markdown-body h2),
@@ -432,23 +512,43 @@ onUnmounted(() => {
 :deep(.markdown-body p) {
   margin: 1.1em 0;
 }
-:deep(.markdown-body > p:first-of-type::first-letter) {
-  font-family: var(--font-display);
-  font-size: 3.2em;
-  line-height: 0.8;
-  float: left;
-  padding: 6px 10px 0 0;
+:deep(.code-block) {
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  margin: 1.4em 0;
+}
+:deep(.code-toolbar) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px 6px 18px;
+  border-bottom: 1px solid var(--border);
+  font: 12px var(--font-mono);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+:deep(.copy-code) {
+  padding: 7px;
+  border-radius: 6px;
+  font: 12px var(--font-sans);
+  color: var(--text-body);
+  background: transparent;
+  border: 0;
+}
+:deep(.copy-code:hover),
+:deep(.copy-code:disabled) {
   color: var(--accent);
-  font-weight: 600;
+  background: var(--accent-soft);
 }
 :deep(.markdown-body pre) {
   background: var(--code-bg);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 16px;
+  padding: 18px;
   overflow-x: auto;
-  margin: 1.2em 0;
-  font-size: 14px;
+  font-size: 0.9em;
+  line-height: 1.75;
+  tab-size: 2;
 }
 :deep(.markdown-body code) {
   font-family: var(--font-mono);
@@ -491,14 +591,48 @@ onUnmounted(() => {
 @media (max-width: 1024px) {
   .post-layout {
     flex-direction: column;
+    gap: 8px;
+    align-items: center;
   }
 }
 @media (max-width: 640px) {
+  .post-meta {
+    gap: 8px;
+    font-size: 12px;
+    flex-wrap: wrap;
+  }
   .post-content {
     max-width: 100%;
   }
   .post-nav {
     flex-direction: column;
+  }
+  .post-nav .nav-link {
+    max-width: 100%;
+  }
+  .post-tools,
+  .font-chooser {
+    gap: 0;
+  }
+  .font-chooser {
+    padding-right: 4px;
+  }
+  .post-tools button {
+    padding-inline: 7px;
+    font-size: 13px;
+  }
+  .share span {
+    position: absolute;
+    top: calc(var(--nav-height) + 79px);
+    right: 22px;
+    z-index: 1;
+    padding: 3px 8px;
+    border-radius: 4px;
+    color: var(--accent);
+    background: var(--bg-surface);
+  }
+  .share[aria-label='复制链接'] span {
+    display: none;
   }
   .post-nav .nav-link.right {
     text-align: left;

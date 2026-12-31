@@ -1,92 +1,176 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { useWindowScroll, useEventListener, useMediaQuery } from '@vueuse/core'
+import {
+  useWindowScroll,
+  useEventListener,
+  useMediaQuery,
+  onClickOutside,
+} from '@vueuse/core'
 import { useRoute } from 'vue-router'
 import ThemeToggle from './ThemeToggle.vue'
 import AppIcon from './AppIcon.vue'
+import site from '../data/site.json'
+
 const emit = defineEmits<{ search: [] }>()
 const menuOpen = ref(false)
-const isMobile = useMediaQuery('(max-width: 760px)')
-watch(isMobile, () => {
-  menuOpen.value = false
-})
+const poemsOpen = ref(false)
+const nav = ref<HTMLElement>()
+const menuButton = ref<HTMLButtonElement>()
+const poemsButton = ref<HTMLButtonElement>()
+const isMobile = useMediaQuery('(max-width: 800px)')
 const { y } = useWindowScroll()
 const route = useRoute()
+const shortcut = /mac|iphone|ipad/i.test(navigator.platform)
+  ? 'Cmd K'
+  : 'Ctrl K'
 const links = [
-  { path: '/', label: '首页', en: 'Home' },
-  { path: '/blog', label: '文章', en: 'Writing' },
-  { path: '/poems', label: '诗', en: 'Poems' },
-  { path: '/ci', label: '词', en: 'Ci' },
-  { path: '/projects', label: '作品', en: 'Works' },
-  { path: '/about', label: '关于', en: 'About' },
+  { path: '/', label: '首页' },
+  { path: '/blog', label: '文章' },
+  { path: '/projects', label: '作品' },
 ]
-watch(
-  () => route.fullPath,
-  () => (menuOpen.value = false),
-)
+const literature = [
+  { path: '/poems', label: '诗集' },
+  { path: '/ci', label: '词集' },
+]
+function openSearch() {
+  close()
+  emit('search')
+}
+function close() {
+  menuOpen.value = false
+  poemsOpen.value = false
+}
+watch([isMobile, () => route.fullPath], close)
+onClickOutside(nav, close)
 useEventListener('keydown', (e) => {
-  if (e.key === 'Escape') menuOpen.value = false
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') close()
+  if (e.key !== 'Escape') return
+  if (menuOpen.value) menuButton.value?.focus()
+  if (poemsOpen.value) poemsButton.value?.focus()
+  close()
 })
+function onFocusOut(e: FocusEvent) {
+  if (!nav.value?.contains(e.relatedTarget as Node | null)) close()
+}
 </script>
 <template>
   <nav
+    ref="nav"
     class="navbar"
-    :class="{ scrolled: y > 16, expanded: menuOpen }"
+    :class="{ clear: route.name === 'home' && y < 20 && !menuOpen }"
     aria-label="主导航"
+    @focusout="onFocusOut"
   >
     <div class="navbar-inner container">
-      <router-link to="/" class="logo" aria-label="小满的技术随笔 · 首页"
-        ><span class="logo-symbol" aria-hidden="true">✳</span
-        ><span>小满<span class="logo-dot">.</span></span
-        ><span class="logo-caption"
-          >A DEVELOPER'S<br />PERSONAL JOURNAL</span
-        ></router-link
+      <router-link
+        to="/"
+        class="logo"
+        aria-label="小满手记 · 首页"
+        @click="close"
       >
+        <img src="/favicon.svg?v=2" alt="" width="36" height="36" />小满手记
+      </router-link>
       <div class="nav-links">
         <router-link
           v-for="link in links"
           :key="link.path"
           :to="link.path"
           class="nav-link"
-          data-magnetic
           :class="{
             active:
-              route.path === link.path ||
-              (link.path !== '/' && route.path.startsWith(link.path)),
+              link.path === '/blog' &&
+              (route.name === 'blog-post' || route.name === 'tags'),
           }"
-          ><span>{{ link.label }}</span
-          ><small>{{ link.en }}</small></router-link
+          @click="close"
+          >{{ link.label }}</router-link
+        >
+        <div class="poem-menu">
+          <button
+            ref="poemsButton"
+            class="nav-link"
+            :class="{
+              active: literature.some((l) => route.path.startsWith(l.path)),
+            }"
+            :aria-expanded="poemsOpen"
+            aria-controls="poetry-menu"
+            @click="poemsOpen = !poemsOpen"
+          >
+            诗词 <AppIcon name="chevron" :size="14" />
+          </button>
+          <div v-if="poemsOpen" id="poetry-menu">
+            <router-link
+              v-for="link in literature"
+              :key="link.path"
+              :to="link.path"
+              @click="close"
+              >{{ link.label }} <AppIcon :size="15"
+            /></router-link>
+          </div>
+        </div>
+        <router-link class="nav-link" to="/about" @click="close"
+          >关于</router-link
         >
       </div>
       <div class="nav-actions">
         <button
           class="search-btn"
-          data-magnetic
-          @click="emit('search')"
-          aria-label="搜索文章与诗词"
+          @click="openSearch"
+          aria-label="站内搜索"
+          aria-keyshortcuts="Control+k Meta+k"
         >
-          <AppIcon name="search" :size="16" /><kbd>⌘ K</kbd></button
-        ><ThemeToggle /><button
+          <AppIcon name="search" :size="18" /><span>搜索</span
+          ><kbd>{{ shortcut }}</kbd>
+        </button>
+        <router-link
+          class="icon-link"
+          to="/saved"
+          aria-label="我的收藏"
+          title="我的收藏"
+          @click="close"
+        >
+          <AppIcon name="bookmark" :size="20" />
+        </router-link>
+        <ThemeToggle />
+        <a
+          class="icon-link github"
+          :href="site.social.github"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="GitHub"
+          ><AppIcon name="github" :size="21"
+        /></a>
+        <button
+          ref="menuButton"
           class="menu-toggle"
           @click="menuOpen = !menuOpen"
           :aria-expanded="menuOpen"
           aria-controls="mobile-nav"
           :aria-label="menuOpen ? '关闭菜单' : '打开菜单'"
         >
-          <span :class="{ open: menuOpen }"></span
-          ><span :class="{ open: menuOpen }"></span>
+          <AppIcon :name="menuOpen ? 'close' : 'menu'" :size="22" />
         </button>
       </div>
     </div>
     <div v-if="menuOpen" id="mobile-nav" class="mobile-menu">
       <router-link
-        v-for="link in links"
+        v-for="link in [
+          ...links,
+          ...literature,
+          { path: '/about', label: '关于' },
+        ]"
         :key="link.path"
         :to="link.path"
-        @click="menuOpen = false"
-        >{{ link.label }} <small>{{ link.en }}</small
-        ><AppIcon name="diagonal"
-      /></router-link>
+        @click="close"
+      >
+        {{ link.label }} <AppIcon />
+      </router-link>
+      <a
+        :href="site.social.github"
+        target="_blank"
+        rel="noopener noreferrer"
+        @click="close"
+        >GitHub <AppIcon name="diagonal"
+      /></a>
     </div>
   </nav>
 </template>
@@ -96,175 +180,235 @@ useEventListener('keydown', (e) => {
   inset: 0 0 auto;
   z-index: 100;
   height: var(--nav-height);
-  border-bottom: 1px solid var(--border-soft);
-  transition: background 0.3s;
-}
-.navbar.scrolled,
-.navbar.expanded {
-  background: color-mix(in srgb, var(--bg-page) 88%, transparent);
+  background: color-mix(in srgb, var(--bg-page) 90%, transparent);
   backdrop-filter: blur(22px);
+  border-bottom: 1px solid var(--border-soft);
+  transition:
+    background 0.25s,
+    border-color 0.25s;
+  color: var(--ink);
+}
+.clear {
+  background: linear-gradient(#02091e77, transparent);
+  backdrop-filter: none;
+  border-color: transparent;
+}
+:global([data-theme='light'] .navbar.clear) {
+  background: linear-gradient(#e6f5ffee, #e6f5ff75);
+  border-color: transparent;
+  backdrop-filter: blur(5px);
+}
+.navbar-inner,
+.logo,
+.nav-link,
+.nav-links,
+.nav-actions,
+.search-btn {
+  display: flex;
+  align-items: center;
 }
 .navbar-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   height: 100%;
-  gap: 24px;
+  justify-content: space-between;
+  gap: 20px;
 }
 .logo {
-  display: flex;
-  align-items: center;
   gap: 10px;
-  color: var(--ink);
-  font-size: 26px;
+  font-size: 22px;
   font-weight: 700;
-  letter-spacing: -0.07em;
+  color: inherit;
+  letter-spacing: 0.03em;
   white-space: nowrap;
 }
-.logo-symbol {
-  font-size: 35px;
-  line-height: 1;
-  color: var(--accent);
+.logo img {
+  transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.25, 1);
 }
-.logo-dot {
-  color: var(--accent);
-}
-.logo-caption {
-  border-left: 1px solid var(--border);
-  padding-left: 15px;
-  margin-left: 8px;
-  font: 8px/1.6 var(--font-mono);
-  letter-spacing: 0.07em;
-  color: var(--text-muted);
+.logo:hover img {
+  transform: perspective(120px) rotateY(-23deg) rotateX(12deg) translateY(-2px);
 }
 .nav-links {
-  display: flex;
-  gap: clamp(18px, 2.2vw, 30px);
+  gap: clamp(25px, 3vw, 46px);
+  margin-left: clamp(0px, 4vw, 64px);
+}
+button {
+  border: 0;
+  background: none;
+  color: inherit;
 }
 .nav-link {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--text-muted);
-  font-size: 12px;
   position: relative;
-}
-.nav-link small {
-  font-size: 10px;
-  opacity: 0.6;
+  color: inherit;
+  gap: 5px;
+  font-size: 15px;
+  font-weight: 500;
+  padding: 10px 0;
+  white-space: nowrap;
 }
 .nav-link::after {
   content: '';
   position: absolute;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  left: 50%;
-  bottom: -13px;
+  bottom: 0;
+  left: calc(50% - 9px);
+  width: 18px;
+  height: 3px;
+  border-radius: 2px;
   background: var(--accent);
-  scale: 0;
-  transition: scale 0.2s;
+  transform: scaleX(0);
+  transition: transform 0.25s;
 }
+.nav-link.active,
+.nav-link.router-link-exact-active,
 .nav-link:hover,
-.nav-link.active {
-  color: var(--ink);
+.icon-link:hover,
+.icon-link.router-link-active {
+  color: var(--accent);
 }
-.nav-link.active::after {
-  scale: 1;
+.nav-link.active::after,
+.nav-link.router-link-exact-active::after {
+  transform: scaleX(1);
 }
-.nav-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.poem-menu {
+  position: relative;
 }
-.search-btn {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--text-muted);
-  background: transparent;
-  border: 0;
-  padding: 10px;
+[aria-expanded='true'] svg {
+  rotate: 180deg;
 }
-.search-btn kbd {
-  font: 10px var(--font-mono);
+#poetry-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: -20px;
+  width: 128px;
   border: 1px solid var(--border);
-  padding: 2px 5px;
-  border-radius: 4px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  box-shadow: var(--shadow);
+  padding: 5px;
 }
-.menu-toggle {
-  display: none;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--border);
-  background: transparent;
-  border-radius: 50%;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-}
-.menu-toggle span {
-  width: 14px;
-  height: 1px;
-  background: var(--ink);
-  transition: transform 0.2s;
-}
-.menu-toggle span.open:first-child {
-  transform: translateY(3px) rotate(45deg);
-}
-.menu-toggle span.open:last-child {
-  transform: translateY(-3px) rotate(-45deg);
-}
-.mobile-menu {
-  background: var(--bg-page);
-  padding: 10px 24px 24px;
-  padding-bottom: max(24px, env(safe-area-inset-bottom));
-  max-height: calc(100dvh - var(--nav-height));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border-bottom: 1px solid var(--border);
-}
+#poetry-menu a,
 .mobile-menu a {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 17px 0;
-  border-bottom: 1px solid var(--border-soft);
+  justify-content: space-between;
   color: var(--ink);
+  padding: 10px 14px;
+  font-size: 14px;
+  border-radius: 8px;
 }
-.mobile-menu small {
-  color: var(--text-muted);
+#poetry-menu a:hover,
+.mobile-menu a:hover {
+  background: var(--bg-surface-alt);
+  color: var(--accent);
 }
-.mobile-menu svg {
-  margin-left: auto;
+.nav-actions {
+  gap: 4px;
 }
-@media (max-width: 1000px) {
-  .logo-caption {
+.search-btn {
+  gap: 9px;
+  border-radius: 9px;
+  padding: 0 10px 0 13px;
+  border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  background: color-mix(in srgb, var(--bg-surface-alt) 55%, transparent);
+  margin-right: 12px;
+  height: 36px;
+  font-size: 13px;
+  color: var(--text-body);
+  transition: border-color 0.2s;
+}
+.search-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+kbd {
+  font: 11px var(--font-mono);
+  padding: 2px 4px;
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-radius: 4px;
+  margin-left: 8px;
+}
+.icon-link,
+.menu-toggle {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 40px;
+  color: inherit;
+}
+.menu-toggle {
+  display: none;
+}
+.mobile-menu {
+  background: var(--bg-page);
+  padding: 8px 16px 18px;
+  max-height: calc(100dvh - var(--nav-height));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-shadow: var(--shadow);
+  border-bottom: 1px solid var(--border);
+}
+.mobile-menu a {
+  padding: 13px;
+  font-size: 16px;
+}
+@media (max-width: 1100px) {
+  .nav-links {
+    margin: 0;
+    gap: 22px;
+  }
+  .search-btn {
+    margin-right: 2px;
+  }
+  .search-btn span {
+    display: none;
+  }
+  kbd {
+    margin: 0;
+  }
+}
+@media (max-width: 940px) {
+  .search-btn {
+    border: 0;
+    background: none;
+    padding: 0;
+    justify-content: center;
+    width: 36px;
+    color: inherit;
+  }
+  kbd {
     display: none;
   }
   .nav-links {
-    gap: 20px;
+    gap: 18px;
   }
-  .nav-link small {
-    display: none;
+  .nav-actions {
+    gap: 0;
   }
 }
-@media (max-width: 760px) {
-  .nav-links {
+@media (max-width: 800px) {
+  .nav-links,
+  .github {
     display: none;
   }
   .menu-toggle {
-    display: flex;
-  }
-  .search-btn kbd {
-    display: none;
-  }
-  .nav-actions {
-    gap: 8px;
+    display: grid;
   }
   .logo {
-    font-size: 24px;
+    font-size: 19px;
+    gap: 7px;
+  }
+  .logo img {
+    width: 31px;
+    height: 31px;
+  }
+  .navbar-inner {
+    gap: 0;
+  }
+}
+@media (max-width: 370px) {
+  .nav-actions > * {
+    width: 32px;
+  }
+  .logo {
+    font-size: 17px;
   }
 }
 </style>

@@ -1,34 +1,34 @@
 /* 自定暖色 hljs 主题：CSS 变量驱动亮/暗，与全站统一。
    取代 highlight.js 官方 atom-one-light/dark（全局无法切换主题）。 */
 :root {
-  --code-bg: #e9eee1;
+  --code-bg: #eef3fb;
   --code-text: #3f3a32;
   --c-keyword: #b45309;
   --c-string: #15803d;
   --c-number: #9a3412;
   --c-literal: #9a3412;
-  --c-comment: #a8a096;
+  --c-comment: #64728a;
   --c-title: #7c2d12;
   --c-function: #1c1917;
   --c-attr: #92400e;
   --c-built_in: #047857;
   --c-tag: #b45309;
-  --c-meta: #a8a096;
+  --c-meta: #64728a;
 }
 [data-theme='dark'] {
-  --code-bg: #161c14;
-  --code-text: #d4ddca;
-  --c-keyword: #c2f87c;
+  --code-bg: #101929;
+  --code-text: #d8e3ff;
+  --c-keyword: #ffb862;
   --c-string: #86efac;
   --c-number: #fdba74;
   --c-literal: #fdba74;
-  --c-comment: #89967b;
-  --c-title: #d9eebd;
+  --c-comment: #8d9cbb;
+  --c-title: #a5c9ff;
   --c-function: #f1f2e9;
-  --c-attr: #c6d8a6;
+  --c-attr: #e0bdff;
   --c-built_in: #6ee7b7;
-  --c-tag: #c2f87c;
-  --c-meta: #89967b;
+  --c-tag: #ffb862;
+  --c-meta: #8d9cbb;
 }
 
 .hljs {

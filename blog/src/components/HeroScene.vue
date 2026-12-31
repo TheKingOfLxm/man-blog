@@ -8,6 +8,7 @@ import {
   useRafFn,
   useResizeObserver,
 } from '@vueuse/core'
+import AppIcon from './AppIcon.vue'
 import * as THREE from 'three'
 import { useThemeStore } from '../stores/theme'
 
@@ -86,8 +87,12 @@ function renderOnce() {
 }
 function updateOrbitalColors() {
   for (const [material, original] of orbitalColors) {
-    material.color.setHex(original.color).multiplyScalar(theme.isDark ? 1 : 0.18)
-    material.opacity = theme.isDark ? original.opacity : Math.min(1, original.opacity * 1.4 + 0.1)
+    material.color
+      .setHex(original.color)
+      .multiplyScalar(theme.isDark ? 1 : 0.18)
+    material.opacity = theme.isDark
+      ? original.opacity
+      : Math.min(1, original.opacity * 1.4 + 0.1)
   }
   renderOnce()
 }
@@ -316,8 +321,14 @@ onMounted(() => {
     scene.traverse((object) => {
       if (object instanceof THREE.Mesh || object instanceof THREE.Points) {
         const material = object.material
-        if (material instanceof THREE.MeshBasicMaterial || material instanceof THREE.PointsMaterial) {
-          orbitalColors.set(material, { color: material.color.getHex(), opacity: material.opacity })
+        if (
+          material instanceof THREE.MeshBasicMaterial ||
+          material instanceof THREE.PointsMaterial
+        ) {
+          orbitalColors.set(material, {
+            color: material.color.getHex(),
+            opacity: material.opacity,
+          })
         }
       }
     })
@@ -352,7 +363,9 @@ onBeforeUnmount(dispose)
     <div class="scene-corner top-left">
       ORBITAL / 001<br /><span>A SMALL UNIVERSE OF IDEAS</span>
     </div>
-    <div class="scene-corner top-right">✳</div>
+    <div class="scene-corner top-right">
+      <AppIcon name="orbit" :size="25" />
+    </div>
     <div class="scene-tag"><span></span> IDEAS IN ORBIT</div>
     <div class="scene-bottom">
       <span
@@ -364,8 +377,8 @@ onBeforeUnmount(dispose)
         :aria-label="paused ? '播放 3D 动画' : '暂停 3D 动画'"
         :aria-pressed="paused"
       >
-        {{ paused ? '▶' : 'Ⅱ' }}</button
-      ><span v-else>∞</span>
+        <AppIcon :name="paused ? 'play' : 'pause'" />
+      </button>
     </div>
   </div>
 </template>

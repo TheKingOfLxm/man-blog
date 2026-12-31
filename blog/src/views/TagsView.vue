@@ -15,21 +15,23 @@ const categories = computed(() => {
 
 const tags = computed(() => {
   const map = new Map<string, number>()
-  for (const p of posts) for (const t of p.tags) map.set(t, (map.get(t) || 0) + 1)
+  for (const p of posts)
+    for (const t of p.tags) map.set(t, (map.get(t) || 0) + 1)
   return Array.from(map.entries()).sort((a, b) => b[1] - a[1])
 })
 
 // 按数量映射字号
 function size(count: number, max: number) {
-  const min = 13, top = 26
+  const min = 13,
+    top = 26
   return Math.round(min + (top - min) * (count / max))
 }
 
 const rootRef = ref<HTMLElement | null>(null)
 useScrollReveal(rootRef)
 useSeo({
-  title: '标签索引 - 小满的技术随笔',
-  description: '按分类与标签浏览全部文章。'
+  title: '标签索引 - 小满手记',
+  description: '按分类与标签浏览全部文章。',
 })
 </script>
 
@@ -49,7 +51,8 @@ useSeo({
           :key="cat"
           :to="{ path: '/blog', query: { cat } }"
           class="cat-chip"
-        >{{ cat }} <span class="n">{{ n }}</span></router-link>
+          >{{ cat }} <span class="n">{{ n }}</span></router-link
+        >
       </div>
     </section>
 
@@ -62,7 +65,8 @@ useSeo({
           :to="{ path: '/blog', query: { tag } }"
           class="tag-chip"
           :style="{ fontSize: size(n, tags[0][1]) + 'px' }"
-        >{{ tag }} <span class="n">{{ n }}</span></router-link>
+          >{{ tag }} <span class="n">{{ n }}</span></router-link
+        >
       </div>
     </section>
   </div>
@@ -73,17 +77,33 @@ useSeo({
   padding-top: calc(var(--nav-height) + 40px);
   padding-bottom: 80px;
 }
-.page-head { text-align: center; margin-bottom: 44px; }
-.page-head h1 { font-size: clamp(28px, 5vw, 40px); margin: 10px 0 6px; }
-.subtitle { color: var(--text-muted); font-size: 15px; }
-.block { margin-bottom: 48px; }
+.page-head {
+  text-align: center;
+  margin-bottom: 44px;
+}
+.page-head h1 {
+  font-size: clamp(28px, 5vw, 40px);
+  margin: 10px 0 6px;
+}
+.subtitle {
+  color: var(--text-muted);
+  font-size: 15px;
+}
+.block {
+  margin-bottom: 48px;
+}
 .block-title {
   font-size: 16px;
   margin-bottom: 20px;
   padding-bottom: 10px;
   border-bottom: 1px solid var(--rule);
 }
-.cloud { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: baseline; }
+.cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  align-items: baseline;
+}
 .cat-chip {
   padding: 6px 14px;
   font-family: var(--font-sans);
@@ -95,7 +115,10 @@ useSeo({
   text-decoration: none;
   transition: all var(--transition-fast);
 }
-.cat-chip:hover { color: var(--accent); border-color: var(--accent); }
+.cat-chip:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
 .tag-chip {
   font-family: var(--font-sans);
   line-height: 1;
@@ -103,6 +126,12 @@ useSeo({
   text-decoration: none;
   transition: color var(--transition-fast);
 }
-.tag-chip:hover { color: var(--accent); }
-.n { color: var(--text-faint); font-size: 0.7em; margin-left: 3px; }
+.tag-chip:hover {
+  color: var(--accent);
+}
+.n {
+  color: var(--text-faint);
+  font-size: 0.7em;
+  margin-left: 3px;
+}
 </style>
